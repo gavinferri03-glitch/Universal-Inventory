@@ -39,8 +39,15 @@ jobs:
         working-directory: mobile
         run: flutter build apk --release
 
+      - name: Rename APK
+        working-directory: mobile
+        run: |
+          mv build/app/outputs/flutter-apk/app-release.apk \
+             build/app/outputs/flutter-apk/universal-inventory.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: universal-inventory-apk
           path: mobile/build/app/outputs/flutter-apk/universal-inventory.apk
+          if-no-files-found: error
