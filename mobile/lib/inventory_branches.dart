@@ -1,11 +1,65 @@
 part of 'inventory_data.dart';
 
 extension InventoryBranches on InventoryData {
+  InventoryBranch _branchFromApiResponse(dynamic response) {
+    if (response is! Map) {
+      throw const FormatException(
+        'The server returned an invalid branch record.',
+      );
+    }
+
+    final item = Map<String, dynamic>.from(response);
+    final id = item['id']?.toString() ?? '';
+    final name = item['name']?.toString() ?? '';
+
+    if (id.isEmpty || name.isEmpty) {
+      throw const FormatException(
+        'The server returned a branch without an ID or name.',
+      );
+    }
+
+    return InventoryBranch(
+      id: id,
+      name: name,
+      code: item['code']?.toString() ?? '',
+      city: item['city']?.toString() ?? '',
+      address: item['address']?.toString() ?? '',
+      phone: item['phone']?.toString() ?? '',
+      email: item['email']?.toString() ?? '',
+      manager: item['manager_name']?.toString() ?? '',
+      active: item['is_active'] is bool
+          ? item['is_active'] as bool
+          : true,
+    );
+  }
+
+  Future<void> syncBranchesFromBackend() async {
+    final response = await inventoryApi.getJson('/branches/');
+
+    if (response is! List) {
+      throw const FormatException(
+        'The server returned an invalid branch list.',
+      );
+    }
+
+    final remoteBranches = <InventoryBranch>[];
+
+    for (final value in response) {
+      remoteBranches.add(_branchFromApiResponse(value));
+    }
+
+    _branches
+      ..clear()
+      ..addAll(remoteBranches);
+
+    notifyListeners();
+  }
+
   int get activeBranchCount {
     return _branches.where((branch) => branch.active).length;
   }
 
-  void addBranch({
+  Future<void> addBranch({
     required String name,
     required String code,
     required String city,
@@ -13,12 +67,13 @@ extension InventoryBranches on InventoryData {
     required String phone,
     required String email,
     required String manager,
-  }) {
+  }) async {
     final cleanName = name.trim();
     final cleanCode = code.trim();
+    final cleanCity = city.trim();
 
-    if (cleanName.isEmpty || cleanCode.isEmpty) {
-      throw Exception('Branch name and code are required.');
+    if (cleanName.isEmpty || cleanCode.isEmpty || cleanCity.isEmpty) {
+      throw Exception('Branch name, code, and city are required.');
     }
 
     if (_branches.any(
@@ -27,24 +82,24 @@ extension InventoryBranches on InventoryData {
       throw Exception('A branch with this code already exists.');
     }
 
-    _branches.add(
-      InventoryBranch(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        name: cleanName,
-        code: cleanCode,
-        city: city.trim(),
-        address: address.trim(),
-        phone: phone.trim(),
-        email: email.trim(),
-        manager: manager.trim(),
-        active: true,
-      ),
+    final response = await inventoryApi.postJson(
+      '/branches/',
+      {
+        'name': cleanName,
+        'city': cleanCity,
+        'address': address.trim().isEmpty ? null : address.trim(),
+        'phone': phone.trim().isEmpty ? null : phone.trim(),
+        'email': email.trim().isEmpty ? null : email.trim(),
+        'manager_name': manager.trim().isEmpty ? null : manager.trim(),
+        'is_main': _branches.isEmpty,
+      },
     );
 
+    _branches.add(_branchFromApiResponse(response));
     notifyListeners();
   }
 
-  void updateBranch({
+  Future<void> updateBranch({
     required String id,
     required String name,
     required String code,
@@ -53,7 +108,7 @@ extension InventoryBranches on InventoryData {
     required String phone,
     required String email,
     required String manager,
-  }) {
+  }) async {
     final index = _branches.indexWhere((branch) => branch.id == id);
 
     if (index == -1) {
@@ -62,9 +117,10 @@ extension InventoryBranches on InventoryData {
 
     final cleanName = name.trim();
     final cleanCode = code.trim();
+    final cleanCity = city.trim();
 
-    if (cleanName.isEmpty || cleanCode.isEmpty) {
-      throw Exception('Branch name and code are required.');
+    if (cleanName.isEmpty || cleanCode.isEmpty || cleanCity.isEmpty) {
+      throw Exception('Branch name, code, and city are required.');
     }
 
     if (_branches.any(
@@ -75,62 +131,45 @@ extension InventoryBranches on InventoryData {
       throw Exception('A branch with this code already exists.');
     }
 
-    final oldBranch = _branches[index];
-
-    _branches[index] = InventoryBranch(
-      id: oldBranch.id,
-      name: cleanName,
-      code: cleanCode,
-      city: city.trim(),
-      address: address.trim(),
-      phone: phone.trim(),
-      email: email.trim(),
-      manager: manager.trim(),
-      active: oldBranch.active,
+    final response = await inventoryApi.patchJson(
+      '/branches/$id',
+      {
+        'name': cleanName,
+        'city': cleanCity,
+        'address': address.trim().isEmpty ? null : address.trim(),
+        'phone': phone.trim().isEmpty ? null : phone.trim(),
+        'email': email.trim().isEmpty ? null : email.trim(),
+        'manager_name': manager.trim().isEmpty ? null : manager.trim(),
+      },
     );
 
+    _branches[index] = _branchFromApiResponse(response);
     notifyListeners();
   }
 
-  void deleteBranch(String branchId) {
-    if (!_branches.any((branch) => branch.id == branchId)) {
-      return;
-    }
-
-    if (_branches.length <= 1) {
-      throw Exception('At least one branch must remain.');
-    }
-
-    final hasStock = _products.any(
-      (product) => (product.branchQuantities[branchId] ?? 0) > 0,
+  Future<void> deleteBranch(String branchId) async {
+    final index = _branches.indexWhere(
+      (branch) => branch.id == branchId,
     );
 
-    final hasMovements = _movements.any(
-      (movement) => movement.branchId == branchId,
-    );
+    if (index == -1) return;
 
-    final hasSales = _sales.any(
-      (sale) => sale.branchId == branchId,
-    );
+    final branch = _branches[index];
 
-    if (hasStock || hasMovements || hasSales) {
-      throw Exception(
-        'This branch has inventory or transaction records. '
-        'Deactivate it instead of deleting it.',
-      );
+    if (activeBranchCount <= 1 && branch.active) {
+      throw Exception('At least one active branch must remain.');
     }
 
-    _branches.removeWhere((branch) => branch.id == branchId);
-    notifyListeners();
+    await _setBranchActive(branchId, false);
   }
 
-  void toggleBranchStatus(String branchId) {
+  Future<void> toggleBranchStatus(String branchId) async {
     final index = _branches.indexWhere(
       (branch) => branch.id == branchId,
     );
 
     if (index == -1) {
-      return;
+      throw Exception('Branch not found.');
     }
 
     final branch = _branches[index];
@@ -139,18 +178,28 @@ extension InventoryBranches on InventoryData {
       throw Exception('At least one active branch must remain.');
     }
 
-    _branches[index] = InventoryBranch(
-      id: branch.id,
-      name: branch.name,
-      code: branch.code,
-      city: branch.city,
-      address: branch.address,
-      phone: branch.phone,
-      email: branch.email,
-      manager: branch.manager,
-      active: !branch.active,
+    await _setBranchActive(branchId, !branch.active);
+  }
+
+  Future<void> _setBranchActive(
+    String branchId,
+    bool active,
+  ) async {
+    final index = _branches.indexWhere(
+      (branch) => branch.id == branchId,
     );
 
+    if (index == -1) {
+      throw Exception('Branch not found.');
+    }
+
+    final response = await inventoryApi.patchJson(
+      '/branches/$branchId',
+      {'is_active': active},
+    );
+
+    _branches[index] = _branchFromApiResponse(response);
     notifyListeners();
   }
 }
+

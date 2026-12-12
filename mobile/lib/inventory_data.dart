@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'inventory_models.dart';
+import 'inventory_api.dart';
+import 'inventory_suppliers.dart';
 
 export 'inventory_models.dart';
 
@@ -181,16 +183,11 @@ class InventoryData extends ChangeNotifier {
       CodeGenerator.nextCustomer(_customers.map((e) => e.code));
 
   String generateStockMovementCode() =>
-      CodeGenerator.nextStockMovement(
-        _movements.map((e) => e.referenceCode),
-      );
+      CodeGenerator.nextStockMovement(_movements.map((e) => e.referenceCode));
 
-  String generateTransferCode() =>
-      CodeGenerator.nextTransfer(
-        _movements
-            .where((e) => e.transferCode != null)
-            .map((e) => e.transferCode!),
-      );
+  String generateTransferCode() => CodeGenerator.nextTransfer(
+    _movements.where((e) => e.transferCode != null).map((e) => e.transferCode!),
+  );
 
   String generateInvoiceCode() =>
       CodeGenerator.nextInvoice(_sales.map((e) => e.invoiceNumber));
@@ -217,8 +214,7 @@ class InventoryData extends ChangeNotifier {
   List<InventoryBranch> get branches => List.unmodifiable(_branches);
   List<InventoryCustomer> get customers => List.unmodifiable(_customers);
   List<SaleRecord> get sales => List.unmodifiable(_sales);
-  List<SalesReturnRecord> get salesReturns =>
-      List.unmodifiable(_salesReturns);
+  List<SalesReturnRecord> get salesReturns => List.unmodifiable(_salesReturns);
 
   // ==========================================================
   // INVENTORY SUMMARY
@@ -232,14 +228,14 @@ class InventoryData extends ChangeNotifier {
       _products.fold(0, (sum, product) => sum + product.quantity);
 
   double get totalStockValue => _products.fold(
-        0.0,
-        (sum, product) => sum + product.quantity * product.costPrice,
-      );
+    0.0,
+    (sum, product) => sum + product.quantity * product.costPrice,
+  );
 
   double get totalSellingValue => _products.fold(
-        0.0,
-        (sum, product) => sum + product.quantity * product.sellingPrice,
-      );
+    0.0,
+    (sum, product) => sum + product.quantity * product.sellingPrice,
+  );
 
   int get lowStockCount => _products
       .where((product) => product.quantity <= product.minimumStock)
@@ -248,30 +244,34 @@ class InventoryData extends ChangeNotifier {
   int get outOfStockCount =>
       _products.where((product) => product.quantity <= 0).length;
 
-  double get totalSales =>
-      _sales.fold(0.0, (sum, sale) => sum + sale.total);
+  double get totalSales => _sales.fold(0.0, (sum, sale) => sum + sale.total);
 
-  double get totalProfit =>
-      _sales.fold(0.0, (sum, sale) => sum + sale.profit);
+  double get totalProfit => _sales.fold(0.0, (sum, sale) => sum + sale.profit);
 
   double get totalOutstanding =>
       _sales.fold(0.0, (sum, sale) => sum + sale.balanceDue);
 
   int get todaySalesCount {
     final now = DateTime.now();
-    return _sales.where((sale) =>
-        sale.date.year == now.year &&
-        sale.date.month == now.month &&
-        sale.date.day == now.day).length;
+    return _sales
+        .where(
+          (sale) =>
+              sale.date.year == now.year &&
+              sale.date.month == now.month &&
+              sale.date.day == now.day,
+        )
+        .length;
   }
 
   double get todaySales {
     final now = DateTime.now();
     return _sales
-        .where((sale) =>
-            sale.date.year == now.year &&
-            sale.date.month == now.month &&
-            sale.date.day == now.day)
+        .where(
+          (sale) =>
+              sale.date.year == now.year &&
+              sale.date.month == now.month &&
+              sale.date.day == now.day,
+        )
         .fold(0.0, (sum, sale) => sum + sale.total);
   }
 
@@ -335,20 +335,24 @@ class InventoryData extends ChangeNotifier {
   List<InventoryProduct> searchProducts(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return List.unmodifiable(_products);
-    return _products.where((p) =>
-        p.name.toLowerCase().contains(q) ||
-        p.sku.toLowerCase().contains(q) ||
-        p.barcode.toLowerCase().contains(q) ||
-        p.category.toLowerCase().contains(q) ||
-        p.supplier.toLowerCase().contains(q)).toList();
+    return _products
+        .where(
+          (p) =>
+              p.name.toLowerCase().contains(q) ||
+              p.sku.toLowerCase().contains(q) ||
+              p.barcode.toLowerCase().contains(q) ||
+              p.category.toLowerCase().contains(q) ||
+              p.supplier.toLowerCase().contains(q),
+        )
+        .toList();
   }
 
-  List<InventoryProduct> getProductsByCategory(String category) =>
-      _products.where((p) =>
-          p.category.toLowerCase() == category.toLowerCase()).toList();
+  List<InventoryProduct> getProductsByCategory(String category) => _products
+      .where((p) => p.category.toLowerCase() == category.toLowerCase())
+      .toList();
 
-  List<InventoryProduct> getLowStockProducts() => _products
-      .where((p) => p.quantity <= p.minimumStock).toList();
+  List<InventoryProduct> getLowStockProducts() =>
+      _products.where((p) => p.quantity <= p.minimumStock).toList();
 
   List<InventoryProduct> getOutOfStockProducts() =>
       _products.where((p) => p.quantity <= 0).toList();
@@ -357,10 +361,14 @@ class InventoryData extends ChangeNotifier {
     final result = List<InventoryProduct>.from(_products);
     switch (sortBy) {
       case 'a-z':
-        result.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        result.sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
         break;
       case 'z-a':
-        result.sort((a, b) => b.name.toLowerCase().compareTo(a.name.toLowerCase()));
+        result.sort(
+          (a, b) => b.name.toLowerCase().compareTo(a.name.toLowerCase()),
+        );
         break;
       case 'high-stock':
         result.sort((a, b) => b.quantity.compareTo(a.quantity));
@@ -369,12 +377,16 @@ class InventoryData extends ChangeNotifier {
         result.sort((a, b) => a.quantity.compareTo(b.quantity));
         break;
       case 'high-value':
-        result.sort((a, b) =>
-            (b.quantity * b.costPrice).compareTo(a.quantity * a.costPrice));
+        result.sort(
+          (a, b) =>
+              (b.quantity * b.costPrice).compareTo(a.quantity * a.costPrice),
+        );
         break;
       case 'low-value':
-        result.sort((a, b) =>
-            (a.quantity * a.costPrice).compareTo(b.quantity * b.costPrice));
+        result.sort(
+          (a, b) =>
+              (a.quantity * a.costPrice).compareTo(b.quantity * b.costPrice),
+        );
         break;
       case 'high-price':
         result.sort((a, b) => b.sellingPrice.compareTo(a.sellingPrice));
@@ -399,10 +411,14 @@ class InventoryData extends ChangeNotifier {
   List<InventoryCategory> searchCategories(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return List.unmodifiable(_categories);
-    return _categories.where((c) =>
-        c.name.toLowerCase().contains(q) ||
-        c.code.toLowerCase().contains(q) ||
-        c.description.toLowerCase().contains(q)).toList();
+    return _categories
+        .where(
+          (c) =>
+              c.name.toLowerCase().contains(q) ||
+              c.code.toLowerCase().contains(q) ||
+              c.description.toLowerCase().contains(q),
+        )
+        .toList();
   }
 
   List<InventoryCategory> sortCategories(String sortBy) {
@@ -431,11 +447,15 @@ class InventoryData extends ChangeNotifier {
   List<InventoryBranch> searchBranches(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return List.unmodifiable(_branches);
-    return _branches.where((b) =>
-        b.name.toLowerCase().contains(q) ||
-        b.code.toLowerCase().contains(q) ||
-        b.city.toLowerCase().contains(q) ||
-        b.manager.toLowerCase().contains(q)).toList();
+    return _branches
+        .where(
+          (b) =>
+              b.name.toLowerCase().contains(q) ||
+              b.code.toLowerCase().contains(q) ||
+              b.city.toLowerCase().contains(q) ||
+              b.manager.toLowerCase().contains(q),
+        )
+        .toList();
   }
 
   List<InventoryBranch> sortBranches(String sortBy) {
@@ -464,11 +484,15 @@ class InventoryData extends ChangeNotifier {
   List<InventoryCustomer> searchCustomers(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return List.unmodifiable(_customers);
-    return _customers.where((c) =>
-        c.name.toLowerCase().contains(q) ||
-        c.code.toLowerCase().contains(q) ||
-        c.phone.toLowerCase().contains(q) ||
-        c.email.toLowerCase().contains(q)).toList();
+    return _customers
+        .where(
+          (c) =>
+              c.name.toLowerCase().contains(q) ||
+              c.code.toLowerCase().contains(q) ||
+              c.phone.toLowerCase().contains(q) ||
+              c.email.toLowerCase().contains(q),
+        )
+        .toList();
   }
 
   List<InventoryCustomer> sortCustomers(String sortBy) {
@@ -512,16 +536,18 @@ class InventoryData extends ChangeNotifier {
     required String branchId,
     String? transferCode,
   }) {
-    _movements.add(StockMovement(
-      referenceCode: generateStockMovementCode(),
-      productId: product.id,
-      productName: product.name,
-      type: type,
-      quantity: quantity,
-      date: DateTime.now(),
-      branchId: branchId,
-      transferCode: transferCode,
-    ));
+    _movements.add(
+      StockMovement(
+        referenceCode: generateStockMovementCode(),
+        productId: product.id,
+        productName: product.name,
+        type: type,
+        quantity: quantity,
+        date: DateTime.now(),
+        branchId: branchId,
+        transferCode: transferCode,
+      ),
+    );
   }
 
   void adjustStock({
@@ -544,8 +570,7 @@ class InventoryData extends ChangeNotifier {
     }
 
     product.branchQuantities[branchId] = updated;
-    product.quantity =
-        product.branchQuantities.values.fold(0, (a, b) => a + b);
+    product.quantity = product.branchQuantities.values.fold(0, (a, b) => a + b);
 
     _recordMovement(
       product: product,
@@ -585,8 +610,7 @@ class InventoryData extends ChangeNotifier {
     product.branchQuantities[fromBranchId] = available - quantity;
     product.branchQuantities[toBranchId] =
         (product.branchQuantities[toBranchId] ?? 0) + quantity;
-    product.quantity =
-        product.branchQuantities.values.fold(0, (a, b) => a + b);
+    product.quantity = product.branchQuantities.values.fold(0, (a, b) => a + b);
 
     _recordMovement(
       product: product,
@@ -608,12 +632,16 @@ class InventoryData extends ChangeNotifier {
   List<StockMovement> searchMovements(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return List.unmodifiable(_movements);
-    return _movements.where((m) =>
-        m.referenceCode.toLowerCase().contains(q) ||
-        m.productName.toLowerCase().contains(q) ||
-        m.productId.toLowerCase().contains(q) ||
-        m.type.toLowerCase().contains(q) ||
-        (m.transferCode ?? '').toLowerCase().contains(q)).toList();
+    return _movements
+        .where(
+          (m) =>
+              m.referenceCode.toLowerCase().contains(q) ||
+              m.productName.toLowerCase().contains(q) ||
+              m.productId.toLowerCase().contains(q) ||
+              m.type.toLowerCase().contains(q) ||
+              (m.transferCode ?? '').toLowerCase().contains(q),
+        )
+        .toList();
   }
 
   List<StockMovement> sortMovements(String sortBy) {
@@ -648,11 +676,15 @@ class InventoryData extends ChangeNotifier {
   List<SaleRecord> searchSales(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return List.unmodifiable(_sales);
-    return _sales.where((s) =>
-        s.invoiceNumber.toLowerCase().contains(q) ||
-        s.customerName.toLowerCase().contains(q) ||
-        s.customerPhone.toLowerCase().contains(q) ||
-        s.paymentMethod.toLowerCase().contains(q)).toList();
+    return _sales
+        .where(
+          (s) =>
+              s.invoiceNumber.toLowerCase().contains(q) ||
+              s.customerName.toLowerCase().contains(q) ||
+              s.customerPhone.toLowerCase().contains(q) ||
+              s.paymentMethod.toLowerCase().contains(q),
+        )
+        .toList();
   }
 
   List<SaleRecord> sortSales(String sortBy) {
@@ -671,14 +703,18 @@ class InventoryData extends ChangeNotifier {
         result.sort((a, b) => a.total.compareTo(b.total));
         break;
       case 'paid':
-        result.sort((a, b) =>
-            (b.paymentStatus == 'Paid' ? 1 : 0)
-                .compareTo(a.paymentStatus == 'Paid' ? 1 : 0));
+        result.sort(
+          (a, b) => (b.paymentStatus == 'Paid' ? 1 : 0).compareTo(
+            a.paymentStatus == 'Paid' ? 1 : 0,
+          ),
+        );
         break;
       case 'unpaid':
-        result.sort((a, b) =>
-            (a.paymentStatus == 'Paid' ? 1 : 0)
-                .compareTo(b.paymentStatus == 'Paid' ? 1 : 0));
+        result.sort(
+          (a, b) => (a.paymentStatus == 'Paid' ? 1 : 0).compareTo(
+            b.paymentStatus == 'Paid' ? 1 : 0,
+          ),
+        );
         break;
     }
     return result;
@@ -735,20 +771,20 @@ class InventoryData extends ChangeNotifier {
       if (getProductById(item.productId) == null) {
         throw Exception('Product ${item.productName} no longer exists.');
       }
-      alreadyReturned[item.productId] =
-          returnedQuantity + item.quantity;
+      alreadyReturned[item.productId] = returnedQuantity + item.quantity;
     }
 
     final branchId = originalSale.branchId;
-    final returnTotal =
-        items.fold<double>(0, (sum, item) => sum + item.total);
+    final returnTotal = items.fold<double>(0, (sum, item) => sum + item.total);
 
     for (final item in items) {
       final product = getProductById(item.productId)!;
       product.branchQuantities[branchId] =
           (product.branchQuantities[branchId] ?? 0) + item.quantity;
-      product.quantity =
-          product.branchQuantities.values.fold(0, (a, b) => a + b);
+      product.quantity = product.branchQuantities.values.fold(
+        0,
+        (a, b) => a + b,
+      );
 
       _recordMovement(
         product: product,
@@ -758,27 +794,33 @@ class InventoryData extends ChangeNotifier {
       );
     }
 
-    _salesReturns.add(SalesReturnRecord(
-      returnNumber: generateReturnCode(),
-      originalInvoiceNumber: originalInvoiceNumber,
-      branchId: branchId,
-      customerName: originalSale.customerName,
-      items: List<SalesReturnLine>.from(items),
-      total: returnTotal,
-      reason: reason,
-      date: DateTime.now(),
-    ));
+    _salesReturns.add(
+      SalesReturnRecord(
+        returnNumber: generateReturnCode(),
+        originalInvoiceNumber: originalInvoiceNumber,
+        branchId: branchId,
+        customerName: originalSale.customerName,
+        items: List<SalesReturnLine>.from(items),
+        total: returnTotal,
+        reason: reason,
+        date: DateTime.now(),
+      ),
+    );
     notifyListeners();
   }
 
   List<SalesReturnRecord> searchSalesReturns(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return List.unmodifiable(_salesReturns);
-    return _salesReturns.where((r) =>
-        r.returnNumber.toLowerCase().contains(q) ||
-        r.originalInvoiceNumber.toLowerCase().contains(q) ||
-        r.customerName.toLowerCase().contains(q) ||
-        r.reason.toLowerCase().contains(q)).toList();
+    return _salesReturns
+        .where(
+          (r) =>
+              r.returnNumber.toLowerCase().contains(q) ||
+              r.originalInvoiceNumber.toLowerCase().contains(q) ||
+              r.customerName.toLowerCase().contains(q) ||
+              r.reason.toLowerCase().contains(q),
+        )
+        .toList();
   }
 
   List<SalesReturnRecord> sortSalesReturns(String sortBy) {
@@ -842,9 +884,9 @@ class InventoryData extends ChangeNotifier {
     _saveQueue = _saveQueue
         .then((_) => InventoryStorage.instance.saveSnapshot(snapshot))
         .catchError((Object error, StackTrace stackTrace) {
-      debugPrint('Inventory saving failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
-    });
+          debugPrint('Inventory saving failed: $error');
+          debugPrintStack(stackTrace: stackTrace);
+        });
   }
 
   Future<void> waitForPendingSaves() async {
@@ -857,99 +899,136 @@ class InventoryData extends ChangeNotifier {
 
   Map<String, dynamic> _createSnapshot() {
     return {
-      'categories': _categories.map((e) => {
-        'id': e.id,
-        'name': e.name,
-        'code': e.code,
-        'description': e.description,
-        'active': e.active,
-      }).toList(),
-      'products': _products.map((e) => {
-        'id': e.id,
-        'name': e.name,
-        'sku': e.sku,
-        'category': e.category,
-        'barcode': e.barcode,
-        'description': e.description,
-        'costPrice': e.costPrice,
-        'sellingPrice': e.sellingPrice,
-        'unit': e.unit,
-        'minimumStock': e.minimumStock,
-        'supplier': e.supplier,
-        'quantity': e.quantity,
-        'branchQuantities': e.branchQuantities,
-      }).toList(),
-      'movements': _movements.map((e) => {
-        'referenceCode': e.referenceCode,
-        'productId': e.productId,
-        'productName': e.productName,
-        'type': e.type,
-        'quantity': e.quantity,
-        'date': e.date.toIso8601String(),
-        'branchId': e.branchId,
-        'transferCode': e.transferCode,
-      }).toList(),
-      'branches': _branches.map((e) => {
-        'id': e.id,
-        'name': e.name,
-        'code': e.code,
-        'city': e.city,
-        'address': e.address,
-        'phone': e.phone,
-        'email': e.email,
-        'manager': e.manager,
-        'active': e.active,
-      }).toList(),
-      'customers': _customers.map((e) => {
-        'id': e.id,
-        'code': e.code,
-        'name': e.name,
-        'phone': e.phone,
-        'email': e.email,
-        'address': e.address,
-        'city': e.city,
-        'country': e.country,
-        'notes': e.notes,
-        'createdAt': e.createdAt.toIso8601String(),
-        'active': e.active,
-      }).toList(),
-      'sales': _sales.map((e) => {
-        'invoiceNumber': e.invoiceNumber,
-        'branchId': e.branchId,
-        'customerName': e.customerName,
-        'customerPhone': e.customerPhone,
-        'paymentMethod': e.paymentMethod,
-        'items': e.items.map((item) => {
-          'productId': item.productId,
-          'productName': item.productName,
-          'sku': item.sku,
-          'quantity': item.quantity,
-          'unitPrice': item.unitPrice,
-          'costPrice': item.costPrice,
-        }).toList(),
-        'subtotal': e.subtotal,
-        'discount': e.discount,
-        'tax': e.tax,
-        'total': e.total,
-        'amountPaid': e.amountPaid,
-        'date': e.date.toIso8601String(),
-      }).toList(),
-      'salesReturns': _salesReturns.map((e) => {
-        'returnNumber': e.returnNumber,
-        'originalInvoiceNumber': e.originalInvoiceNumber,
-        'branchId': e.branchId,
-        'customerName': e.customerName,
-        'items': e.items.map((item) => {
-          'productId': item.productId,
-          'productName': item.productName,
-          'sku': item.sku,
-          'quantity': item.quantity,
-          'unitPrice': item.unitPrice,
-        }).toList(),
-        'total': e.total,
-        'reason': e.reason,
-        'date': e.date.toIso8601String(),
-      }).toList(),
+      'categories': _categories
+          .map(
+            (e) => {
+              'id': e.id,
+              'name': e.name,
+              'code': e.code,
+              'description': e.description,
+              'active': e.active,
+            },
+          )
+          .toList(),
+      'products': _products
+          .map(
+            (e) => {
+              'id': e.id,
+              'name': e.name,
+              'sku': e.sku,
+              'category': e.category,
+              'barcode': e.barcode,
+              'description': e.description,
+              'costPrice': e.costPrice,
+              'sellingPrice': e.sellingPrice,
+              'unit': e.unit,
+              'minimumStock': e.minimumStock,
+              'supplier': e.supplier,
+              'supplierId': e.supplierId,
+              'quantity': e.quantity,
+              'branchQuantities': e.branchQuantities,
+            },
+          )
+          .toList(),
+      'movements': _movements
+          .map(
+            (e) => {
+              'referenceCode': e.referenceCode,
+              'productId': e.productId,
+              'productName': e.productName,
+              'type': e.type,
+              'quantity': e.quantity,
+              'date': e.date.toIso8601String(),
+              'branchId': e.branchId,
+              'transferCode': e.transferCode,
+            },
+          )
+          .toList(),
+      'branches': _branches
+          .map(
+            (e) => {
+              'id': e.id,
+              'name': e.name,
+              'code': e.code,
+              'city': e.city,
+              'address': e.address,
+              'phone': e.phone,
+              'email': e.email,
+              'manager': e.manager,
+              'active': e.active,
+            },
+          )
+          .toList(),
+      'customers': _customers
+          .map(
+            (e) => {
+              'id': e.id,
+              'code': e.code,
+              'name': e.name,
+              'phone': e.phone,
+              'email': e.email,
+              'address': e.address,
+              'city': e.city,
+              'country': e.country,
+              'notes': e.notes,
+              'createdAt': e.createdAt.toIso8601String(),
+              'active': e.active,
+            },
+          )
+          .toList(),
+      'sales': _sales
+          .map(
+            (e) => {
+              'invoiceNumber': e.invoiceNumber,
+              'branchId': e.branchId,
+              'customerName': e.customerName,
+              'customerPhone': e.customerPhone,
+              'paymentMethod': e.paymentMethod,
+              'items': e.items
+                  .map(
+                    (item) => {
+                      'productId': item.productId,
+                      'productName': item.productName,
+                      'sku': item.sku,
+                      'quantity': item.quantity,
+                      'unitPrice': item.unitPrice,
+                      'costPrice': item.costPrice,
+                    },
+                  )
+                  .toList(),
+              'subtotal': e.subtotal,
+              'discount': e.discount,
+              'tax': e.tax,
+              'total': e.total,
+              'amountPaid': e.amountPaid,
+              'date': e.date.toIso8601String(),
+            },
+          )
+          .toList(),
+      'salesReturns': _salesReturns
+          .map(
+            (e) => {
+              'returnNumber': e.returnNumber,
+              'originalInvoiceNumber': e.originalInvoiceNumber,
+              'branchId': e.branchId,
+              'customerName': e.customerName,
+              'items': e.items
+                  .map(
+                    (item) => {
+                      'productId': item.productId,
+                      'productName': item.productName,
+                      'sku': item.sku,
+                      'quantity': item.quantity,
+                      'unitPrice': item.unitPrice,
+                    },
+                  )
+                  .toList(),
+              'total': e.total,
+              'reason': e.reason,
+              'date': e.date.toIso8601String(),
+            },
+          )
+          .toList(),
     };
   }
 
@@ -985,151 +1064,166 @@ class InventoryData extends ChangeNotifier {
 
     _categories
       ..clear()
-      ..addAll(listValue(data['categories']).map((value) {
-        final e = mapValue(value);
-        return InventoryCategory(
-          id: stringValue(e['id']),
-          name: stringValue(e['name']),
-          code: stringValue(e['code']),
-          description: stringValue(e['description']),
-          active: boolValue(e['active']),
-        );
-      }));
+      ..addAll(
+        listValue(data['categories']).map((value) {
+          final e = mapValue(value);
+          return InventoryCategory(
+            id: stringValue(e['id']),
+            name: stringValue(e['name']),
+            code: stringValue(e['code']),
+            description: stringValue(e['description']),
+            active: boolValue(e['active']),
+          );
+        }),
+      );
 
     _products
       ..clear()
-      ..addAll(listValue(data['products']).map((value) {
-        final e = mapValue(value);
-        final branchData = mapValue(e['branchQuantities']);
-        return InventoryProduct(
-          id: stringValue(e['id']),
-          name: stringValue(e['name']),
-          sku: stringValue(e['sku']),
-          category: stringValue(e['category']),
-          barcode: stringValue(e['barcode']),
-          description: stringValue(e['description']),
-          costPrice: doubleValue(e['costPrice']),
-          sellingPrice: doubleValue(e['sellingPrice']),
-          unit: stringValue(e['unit'], 'Pieces'),
-          minimumStock: intValue(e['minimumStock'], 5),
-          supplier: stringValue(e['supplier']),
-          quantity: intValue(e['quantity']),
-          branchQuantities: branchData.map(
-            (key, value) => MapEntry(key.toString(), intValue(value)),
-          ),
-        );
-      }));
+      ..addAll(
+        listValue(data['products']).map((value) {
+          final e = mapValue(value);
+          final branchData = mapValue(e['branchQuantities']);
+          return InventoryProduct(
+            id: stringValue(e['id']),
+            name: stringValue(e['name']),
+            sku: stringValue(e['sku']),
+            category: stringValue(e['category']),
+            barcode: stringValue(e['barcode']),
+            description: stringValue(e['description']),
+            costPrice: doubleValue(e['costPrice']),
+            sellingPrice: doubleValue(e['sellingPrice']),
+            unit: stringValue(e['unit'], 'Pieces'),
+            minimumStock: intValue(e['minimumStock'], 5),
+            supplier: stringValue(e['supplier']),
+            supplierId: stringValue(e['supplierId']),
+            quantity: intValue(e['quantity']),
+            branchQuantities: branchData.map(
+              (key, value) => MapEntry(key.toString(), intValue(value)),
+            ),
+          );
+        }),
+      );
 
     _movements
       ..clear()
-      ..addAll(listValue(data['movements']).map((value) {
-        final e = mapValue(value);
-        return StockMovement(
-          referenceCode: stringValue(e['referenceCode']),
-          productId: stringValue(e['productId']),
-          productName: stringValue(e['productName']),
-          type: stringValue(e['type']),
-          quantity: intValue(e['quantity']),
-          date: dateValue(e['date']),
-          branchId: stringValue(e['branchId'], '1'),
-          transferCode: e['transferCode']?.toString(),
-        );
-      }));
+      ..addAll(
+        listValue(data['movements']).map((value) {
+          final e = mapValue(value);
+          return StockMovement(
+            referenceCode: stringValue(e['referenceCode']),
+            productId: stringValue(e['productId']),
+            productName: stringValue(e['productName']),
+            type: stringValue(e['type']),
+            quantity: intValue(e['quantity']),
+            date: dateValue(e['date']),
+            branchId: stringValue(e['branchId'], '1'),
+            transferCode: e['transferCode']?.toString(),
+          );
+        }),
+      );
 
     _branches
       ..clear()
-      ..addAll(listValue(data['branches']).map((value) {
-        final e = mapValue(value);
-        return InventoryBranch(
-          id: stringValue(e['id']),
-          name: stringValue(e['name']),
-          code: stringValue(e['code']),
-          city: stringValue(e['city']),
-          address: stringValue(e['address']),
-          phone: stringValue(e['phone']),
-          email: stringValue(e['email']),
-          manager: stringValue(e['manager']),
-          active: boolValue(e['active']),
-        );
-      }));
+      ..addAll(
+        listValue(data['branches']).map((value) {
+          final e = mapValue(value);
+          return InventoryBranch(
+            id: stringValue(e['id']),
+            name: stringValue(e['name']),
+            code: stringValue(e['code']),
+            city: stringValue(e['city']),
+            address: stringValue(e['address']),
+            phone: stringValue(e['phone']),
+            email: stringValue(e['email']),
+            manager: stringValue(e['manager']),
+            active: boolValue(e['active']),
+          );
+        }),
+      );
 
     _customers
       ..clear()
-      ..addAll(listValue(data['customers']).map((value) {
-        final e = mapValue(value);
-        return InventoryCustomer(
-          id: stringValue(e['id']),
-          code: stringValue(e['code']),
-          name: stringValue(e['name']),
-          phone: stringValue(e['phone']),
-          email: stringValue(e['email']),
-          address: stringValue(e['address']),
-          city: stringValue(e['city']),
-          country: stringValue(e['country'], 'Nepal'),
-          notes: stringValue(e['notes']),
-          createdAt: dateValue(e['createdAt']),
-          active: boolValue(e['active']),
-        );
-      }));
+      ..addAll(
+        listValue(data['customers']).map((value) {
+          final e = mapValue(value);
+          return InventoryCustomer(
+            id: stringValue(e['id']),
+            code: stringValue(e['code']),
+            name: stringValue(e['name']),
+            phone: stringValue(e['phone']),
+            email: stringValue(e['email']),
+            address: stringValue(e['address']),
+            city: stringValue(e['city']),
+            country: stringValue(e['country'], 'Nepal'),
+            notes: stringValue(e['notes']),
+            createdAt: dateValue(e['createdAt']),
+            active: boolValue(e['active']),
+          );
+        }),
+      );
 
     _sales
       ..clear()
-      ..addAll(listValue(data['sales']).map((value) {
-        final e = mapValue(value);
-        final items = listValue(e['items']).map((itemValue) {
-          final item = mapValue(itemValue);
-          return SaleLineItem(
-            productId: stringValue(item['productId']),
-            productName: stringValue(item['productName']),
-            sku: stringValue(item['sku']),
-            quantity: intValue(item['quantity']),
-            unitPrice: doubleValue(item['unitPrice']),
-            costPrice: doubleValue(item['costPrice']),
-          );
-        }).toList();
+      ..addAll(
+        listValue(data['sales']).map((value) {
+          final e = mapValue(value);
+          final items = listValue(e['items']).map((itemValue) {
+            final item = mapValue(itemValue);
+            return SaleLineItem(
+              productId: stringValue(item['productId']),
+              productName: stringValue(item['productName']),
+              sku: stringValue(item['sku']),
+              quantity: intValue(item['quantity']),
+              unitPrice: doubleValue(item['unitPrice']),
+              costPrice: doubleValue(item['costPrice']),
+            );
+          }).toList();
 
-        return SaleRecord(
-          invoiceNumber: stringValue(e['invoiceNumber']),
-          branchId: stringValue(e['branchId']),
-          customerName: stringValue(e['customerName']),
-          customerPhone: stringValue(e['customerPhone']),
-          paymentMethod: stringValue(e['paymentMethod']),
-          items: items,
-          subtotal: doubleValue(e['subtotal']),
-          discount: doubleValue(e['discount']),
-          tax: doubleValue(e['tax']),
-          total: doubleValue(e['total']),
-          amountPaid: doubleValue(e['amountPaid']),
-          date: dateValue(e['date']),
-        );
-      }));
+          return SaleRecord(
+            invoiceNumber: stringValue(e['invoiceNumber']),
+            branchId: stringValue(e['branchId']),
+            customerName: stringValue(e['customerName']),
+            customerPhone: stringValue(e['customerPhone']),
+            paymentMethod: stringValue(e['paymentMethod']),
+            items: items,
+            subtotal: doubleValue(e['subtotal']),
+            discount: doubleValue(e['discount']),
+            tax: doubleValue(e['tax']),
+            total: doubleValue(e['total']),
+            amountPaid: doubleValue(e['amountPaid']),
+            date: dateValue(e['date']),
+          );
+        }),
+      );
 
     _salesReturns
       ..clear()
-      ..addAll(listValue(data['salesReturns']).map((value) {
-        final e = mapValue(value);
-        final items = listValue(e['items']).map((itemValue) {
-          final item = mapValue(itemValue);
-          return SalesReturnLine(
-            productId: stringValue(item['productId']),
-            productName: stringValue(item['productName']),
-            sku: stringValue(item['sku']),
-            quantity: intValue(item['quantity']),
-            unitPrice: doubleValue(item['unitPrice']),
-          );
-        }).toList();
+      ..addAll(
+        listValue(data['salesReturns']).map((value) {
+          final e = mapValue(value);
+          final items = listValue(e['items']).map((itemValue) {
+            final item = mapValue(itemValue);
+            return SalesReturnLine(
+              productId: stringValue(item['productId']),
+              productName: stringValue(item['productName']),
+              sku: stringValue(item['sku']),
+              quantity: intValue(item['quantity']),
+              unitPrice: doubleValue(item['unitPrice']),
+            );
+          }).toList();
 
-        return SalesReturnRecord(
-          returnNumber: stringValue(e['returnNumber']),
-          originalInvoiceNumber: stringValue(e['originalInvoiceNumber']),
-          branchId: stringValue(e['branchId']),
-          customerName: stringValue(e['customerName']),
-          items: items,
-          total: doubleValue(e['total']),
-          reason: stringValue(e['reason']),
-          date: dateValue(e['date']),
-        );
-      }));
+          return SalesReturnRecord(
+            returnNumber: stringValue(e['returnNumber']),
+            originalInvoiceNumber: stringValue(e['originalInvoiceNumber']),
+            branchId: stringValue(e['branchId']),
+            customerName: stringValue(e['customerName']),
+            items: items,
+            total: doubleValue(e['total']),
+            reason: stringValue(e['reason']),
+            date: dateValue(e['date']),
+          );
+        }),
+      );
   }
 }
 
@@ -1137,8 +1231,7 @@ class InventoryData extends ChangeNotifier {
 // INVENTORY PROVIDER
 // ============================================================
 
-final inventoryProvider =
-    ChangeNotifierProvider<InventoryData>((ref) {
+final inventoryProvider = ChangeNotifierProvider<InventoryData>((ref) {
   return InventoryData();
 });
 

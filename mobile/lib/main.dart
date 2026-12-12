@@ -1,21 +1,20 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_settings.dart';
+import 'auth_service.dart';
 import 'dashboard_screen.dart';
 import 'inventory_data.dart';
 import 'l10n/app_localizations.dart';
+import 'inventory_storage.dart';
+import 'inventory_suppliers.dart';
 
 void main() {
-  runApp(
-    const ProviderScope(
-      child: UniversalInventoryApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: UniversalInventoryApp()));
 }
 
 // ============================================================
@@ -28,25 +27,20 @@ class UniversalInventoryApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
-    final inventoryInitialization =
-        ref.watch(inventoryInitializationProvider);
+    final inventoryInitialization = ref.watch(inventoryInitializationProvider);
 
-    // Wait until settings and saved inventory data are loaded.
     if (!settings.isLoaded || inventoryInitialization.isLoading) {
       return const MaterialApp(
         debugShowCheckedModeBanner: false,
         home: Scaffold(
           backgroundColor: Color(0xFF080B12),
           body: Center(
-            child: CircularProgressIndicator(
-              color: Color(0xFF5798FF),
-            ),
+            child: CircularProgressIndicator(color: Color(0xFF5798FF)),
           ),
         ),
       );
     }
 
-    // Show an error if saved inventory data cannot be loaded.
     if (inventoryInitialization.hasError) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -78,10 +72,7 @@ class UniversalInventoryApp extends ConsumerWidget {
                     'Please close and restart the application. '
                     'Your saved data has not been intentionally deleted.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Color(0xFF9AAAC0),
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: Color(0xFF9AAAC0), fontSize: 13),
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton.icon(
@@ -102,22 +93,15 @@ class UniversalInventoryApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Universal Inventory',
       debugShowCheckedModeBanner: false,
-
-      // APP LANGUAGE
       locale: settings.locale,
-
       supportedLocales: AppLocalizations.supportedLocales,
-
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-
-      // APP THEME
       themeMode: settings.themeMode,
-
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
@@ -127,7 +111,6 @@ class UniversalInventoryApp extends ConsumerWidget {
           brightness: Brightness.light,
         ),
       ),
-
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
@@ -137,7 +120,6 @@ class UniversalInventoryApp extends ConsumerWidget {
           brightness: Brightness.dark,
         ),
       ),
-
       home: const SplashScreen(),
     );
   }
@@ -164,9 +146,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (_) => const LoginScreen(),
-        ),
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
       );
     });
   }
@@ -179,18 +159,12 @@ class _SplashScreenState extends State<SplashScreen> {
           const Positioned(
             top: -150,
             right: -130,
-            child: _GlowOrb(
-              size: 340,
-              color: Color(0x334D8DFF),
-            ),
+            child: _GlowOrb(size: 340, color: Color(0x334D8DFF)),
           ),
           const Positioned(
             bottom: -180,
             left: -150,
-            child: _GlowOrb(
-              size: 360,
-              color: Color(0x221E5B9A),
-            ),
+            child: _GlowOrb(size: 360, color: Color(0x221E5B9A)),
           ),
           SafeArea(
             child: LayoutBuilder(
@@ -201,15 +175,9 @@ class _SplashScreenState extends State<SplashScreen> {
                       minHeight: constraints.maxHeight,
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        28,
-                        24,
-                        28,
-                        30,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(28, 24, 28, 30),
                       child: Column(
-                        mainAxisAlignment:
-                            MainAxisAlignment.spaceBetween,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Row(
                             children: [
@@ -242,16 +210,15 @@ class _SplashScreenState extends State<SplashScreen> {
                                 padding: const EdgeInsets.all(22),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFF111824),
-                                  borderRadius:
-                                      BorderRadius.circular(36),
+                                  borderRadius: BorderRadius.circular(36),
                                   border: Border.all(
                                     color: const Color(0xFF9ABEFF)
-                                        .withValues(alpha: 0.18),
+                                        .withOpacity(0.18),
                                   ),
                                   boxShadow: [
                                     BoxShadow(
                                       color: const Color(0xFF397DDB)
-                                          .withValues(alpha: 0.13),
+                                          .withOpacity(0.13),
                                       blurRadius: 45,
                                       spreadRadius: 2,
                                     ),
@@ -321,7 +288,7 @@ class _SplashScreenState extends State<SplashScreen> {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: const Color(0xFF718096)
-                                      .withValues(alpha: 0.8),
+                                      .withOpacity(0.8),
                                   fontSize: 11,
                                 ),
                               ),
@@ -345,22 +312,67 @@ class _SplashScreenState extends State<SplashScreen> {
 // LOGIN SCREEN
 // ============================================================
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController emailController =
-      TextEditingController();
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
-  final TextEditingController passwordController =
-      TextEditingController();
+  static const String _rememberEmailKey = 'remember_login_email';
+  static const String _savedEmailKey = 'remembered_login_email';
 
   bool obscurePassword = true;
   bool rememberMe = false;
+  bool isSigningIn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadRememberedEmail());
+  }
+
+  Future<void> _loadRememberedEmail() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final shouldRemember = preferences.getBool(_rememberEmailKey) ?? false;
+      final savedEmail = preferences.getString(_savedEmailKey);
+
+      if (!mounted) return;
+
+      setState(() {
+        rememberMe = shouldRemember;
+        if (shouldRemember &&
+            savedEmail != null &&
+            emailController.text.isEmpty) {
+          emailController.text = savedEmail;
+        }
+      });
+    } catch (_) {
+      // Sign-in remains available if local preferences cannot be read.
+    }
+  }
+
+  Future<void> _saveRememberedEmail() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+
+      if (!rememberMe) {
+        await preferences.setBool(_rememberEmailKey, false);
+        await preferences.remove(_savedEmailKey);
+        return;
+      }
+
+      await preferences.setBool(_rememberEmailKey, true);
+      await preferences.setString(_savedEmailKey, emailController.text.trim());
+    } catch (_) {
+      // A preferences error should not prevent sign-in.
+    }
+  }
 
   @override
   void dispose() {
@@ -371,11 +383,114 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
+  }
+
+  Future<void> signIn() async {
+    if (isSigningIn) return;
+
+    final email = emailController.text.trim();
+    final password = passwordController.text;
+
+    if (email.isEmpty || password.isEmpty) {
+      showMessage('Please enter your email and password.');
+      return;
+    }
+
+    if (!email.contains('@')) {
+      showMessage('Please enter a valid email address.');
+      return;
+    }
+
+    setState(() {
+      isSigningIn = true;
+    });
+
+    try {
+      await authService.login(email: email, password: password);
+
+      await _saveRememberedEmail();
+
+      String? postLoginMessage;
+      var backupWasSaved = true;
+
+      try {
+        await InventoryStorage.instance.backupSnapshotOnce();
+      } catch (_) {
+        backupWasSaved = false;
+        postLoginMessage =
+            'Signed in, but the local data backup could not be saved. '
+            'Supplier, category, and branch data were not refreshed.';
+      }
+
+      if (backupWasSaved) {
+        final refreshProblems = <String>[];
+
+        try {
+          await ref.read(inventoryProvider).syncCategoriesFromBackend();
+        } catch (_) {
+          refreshProblems.add('categories');
+        }
+
+        try {
+          await ref.read(inventoryProvider).syncBranchesFromBackend();
+        } catch (_) {
+          refreshProblems.add('branches');
+        }
+
+        try {
+          await InventorySupplierData.instance.syncFromBackend();
+        } catch (_) {
+          refreshProblems.add('suppliers');
+        }
+
+        try {
+          await ref.read(inventoryProvider).syncProductsFromBackend();
+        } catch (_) {
+          refreshProblems.add('products');
+        }
+
+        if (refreshProblems.isNotEmpty) {
+          postLoginMessage =
+              'Signed in, but ' +
+              refreshProblems.join(' and ') +
+              ' could not be refreshed.';
+        }
+      }
+
+      if (!mounted) return;
+
+      final messenger = ScaffoldMessenger.of(context);
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+      );
+
+      if (postLoginMessage != null) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(postLoginMessage),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } on AuthException catch (error) {
+      if (mounted) {
+        showMessage(error.message);
+      }
+    } catch (_) {
+      if (mounted) {
+        showMessage('Sign-in failed. Please try again.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSigningIn = false;
+        });
+      }
+    }
   }
 
   @override
@@ -386,18 +501,12 @@ class _LoginScreenState extends State<LoginScreen> {
           const Positioned(
             top: -140,
             right: -130,
-            child: _GlowOrb(
-              size: 340,
-              color: Color(0x334D8DFF),
-            ),
+            child: _GlowOrb(size: 340, color: Color(0x334D8DFF)),
           ),
           const Positioned(
             bottom: -180,
             left: -150,
-            child: _GlowOrb(
-              size: 360,
-              color: Color(0x221E5B9A),
-            ),
+            child: _GlowOrb(size: 360, color: Color(0x221E5B9A)),
           ),
           SafeArea(
             child: Center(
@@ -411,7 +520,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     const SizedBox(height: 12),
 
-                    // LOGO AND BRAND
                     Center(
                       child: Column(
                         children: [
@@ -421,15 +529,14 @@ class _LoginScreenState extends State<LoginScreen> {
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
                               color: const Color(0xFF14243B),
-                              borderRadius:
-                                  BorderRadius.circular(22),
+                              borderRadius: BorderRadius.circular(22),
                               border: Border.all(
                                 color: const Color(0xFF344C70),
                               ),
                               boxShadow: [
                                 BoxShadow(
                                   color: const Color(0xFF397DDB)
-                                      .withValues(alpha: 0.15),
+                                      .withOpacity(0.15),
                                   blurRadius: 30,
                                 ),
                               ],
@@ -473,7 +580,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 48),
 
-                    // WELCOME
                     const Text(
                       'Welcome Back',
                       style: TextStyle(
@@ -485,17 +591,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 8),
                     const Text(
                       'Sign in to continue to your workspace.',
-                      style: TextStyle(
-                        color: Color(0xFF9AAAC0),
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: Color(0xFF9AAAC0), fontSize: 14),
                     ),
 
                     const SizedBox(height: 32),
 
-                    // EMAIL FIELD
                     const Text(
-                      'Email or Username',
+                      'Email',
                       style: TextStyle(
                         color: Color(0xFFC8D5E7),
                         fontSize: 13,
@@ -505,10 +607,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 10),
                     TextField(
                       controller: emailController,
+                      enabled: !isSigningIn,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
-                        hintText: 'Enter your email or username',
+                        hintText: 'Enter your email',
                         hintStyle: const TextStyle(
                           color: Color(0xFF71849E),
                           fontSize: 13,
@@ -543,7 +646,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 22),
 
-                    // PASSWORD FIELD
                     const Text(
                       'Password',
                       style: TextStyle(
@@ -555,6 +657,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 10),
                     TextField(
                       controller: passwordController,
+                      enabled: !isSigningIn,
                       obscureText: obscurePassword,
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => signIn(),
@@ -607,20 +710,22 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 12),
 
-                    // REMEMBER AND FORGOT PASSWORD
                     Row(
                       children: [
                         Checkbox(
                           value: rememberMe,
                           activeColor: const Color(0xFF347FE2),
-                          onChanged: (value) {
-                            setState(() {
-                              rememberMe = value ?? false;
-                            });
-                          },
+                          onChanged: isSigningIn
+                              ? null
+                              : (value) {
+                                  setState(() {
+                                    rememberMe = value ?? false;
+                                  });
+                                  unawaited(_saveRememberedEmail());
+                                },
                         ),
                         const Text(
-                          'Remember me',
+                          'Remember email',
                           style: TextStyle(
                             color: Color(0xFFA8B8CD),
                             fontSize: 12,
@@ -646,12 +751,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 20),
 
-                    // SIGN IN BUTTON
                     SizedBox(
                       width: double.infinity,
                       height: 54,
                       child: ElevatedButton(
-                        onPressed: signIn,
+                        onPressed: isSigningIn ? null : signIn,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF347FE2),
                           foregroundColor: Colors.white,
@@ -660,19 +764,22 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           elevation: 0,
                         ),
-                        child: const Text(
-                          'SIGN IN  →',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
+                        child: isSigningIn
+                            ? const CircularProgressIndicator(
+                                color: Colors.white,
+                              )
+                            : const Text(
+                                'SIGN IN  →',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
                       ),
                     ),
 
                     const SizedBox(height: 28),
 
-                    // CREATE ACCOUNT
                     Center(
                       child: Wrap(
                         alignment: WrapAlignment.center,
@@ -725,26 +832,6 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
-
-  // LOGIN ACTION
-  //
-  // This is currently a prototype login screen.
-  // Actual account authentication will be connected later.
-
-  void signIn() {
-    if (emailController.text.trim().isEmpty ||
-        passwordController.text.isEmpty) {
-      showMessage('Please enter your email and password.');
-      return;
-    }
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const DashboardScreen(),
-      ),
-    );
-  }
 }
 
 // ============================================================
@@ -752,10 +839,7 @@ class _LoginScreenState extends State<LoginScreen> {
 // ============================================================
 
 class _GlowOrb extends StatelessWidget {
-  const _GlowOrb({
-    required this.size,
-    required this.color,
-  });
+  const _GlowOrb({required this.size, required this.color});
 
   final double size;
   final Color color;
@@ -768,12 +852,7 @@ class _GlowOrb extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              color,
-              Colors.transparent,
-            ],
-          ),
+          gradient: RadialGradient(colors: [color, Colors.transparent]),
         ),
       ),
     );

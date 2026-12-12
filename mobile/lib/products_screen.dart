@@ -10,8 +10,7 @@ class ProductsScreen extends ConsumerStatefulWidget {
   const ProductsScreen({super.key});
 
   @override
-  ConsumerState<ProductsScreen> createState() =>
-      _ProductsScreenState();
+  ConsumerState<ProductsScreen> createState() => _ProductsScreenState();
 }
 
 class _ProductsScreenState extends ConsumerState<ProductsScreen> {
@@ -19,8 +18,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   final Color panel = const Color(0xFF121D2D);
   final Color muted = const Color(0xFF91A4BE);
 
-  final TextEditingController searchController =
-      TextEditingController();
+  final TextEditingController searchController = TextEditingController();
 
   String selectedCategory = 'All';
   String selectedSort = 'name_az';
@@ -47,14 +45,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   void showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  List<InventoryProduct> getFilteredProducts(
-    List<InventoryProduct> products,
-  ) {
+  List<InventoryProduct> getFilteredProducts(List<InventoryProduct> products) {
     final query = searchController.text.trim().toLowerCase();
 
     final result = products.where((product) {
@@ -67,48 +62,36 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         product.description,
       ].join(' ').toLowerCase();
 
-      final matchesSearch =
-          query.isEmpty || searchableText.contains(query);
+      final matchesSearch = query.isEmpty || searchableText.contains(query);
 
-      final matchesCategory = selectedCategory == 'All' ||
-          product.category == selectedCategory;
+      final matchesCategory =
+          selectedCategory == 'All' || product.category == selectedCategory;
 
       final matchesStockFilter = switch (selectedStockFilter) {
         'low_stock' =>
-          product.quantity > 0 &&
-          product.quantity <= product.minimumStock,
+          product.quantity > 0 && product.quantity <= product.minimumStock,
         'out_of_stock' => product.quantity <= 0,
         'in_stock' => product.quantity > 0,
         _ => true,
       };
 
-      return matchesSearch &&
-          matchesCategory &&
-          matchesStockFilter;
+      return matchesSearch && matchesCategory && matchesStockFilter;
     }).toList();
 
     result.sort((a, b) {
       switch (selectedSort) {
         case 'name_az':
-          return a.name.toLowerCase().compareTo(
-                b.name.toLowerCase(),
-              );
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
         case 'name_za':
-          return b.name.toLowerCase().compareTo(
-                a.name.toLowerCase(),
-              );
+          return b.name.toLowerCase().compareTo(a.name.toLowerCase());
         case 'stock_high':
           return b.quantity.compareTo(a.quantity);
         case 'stock_low':
           return a.quantity.compareTo(b.quantity);
         case 'value_high':
-          return (b.quantity * b.costPrice).compareTo(
-            a.quantity * a.costPrice,
-          );
+          return (b.quantity * b.costPrice).compareTo(a.quantity * a.costPrice);
         case 'value_low':
-          return (a.quantity * a.costPrice).compareTo(
-            b.quantity * b.costPrice,
-          );
+          return (a.quantity * a.costPrice).compareTo(b.quantity * b.costPrice);
         case 'price_high':
           return b.sellingPrice.compareTo(a.sellingPrice);
         case 'price_low':
@@ -127,14 +110,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       labelStyle: TextStyle(color: muted),
       filled: true,
       fillColor: const Color(0xFF080B12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(
-          color: muted.withOpacity(0.25),
-        ),
+        borderSide: BorderSide(color: muted.withOpacity(0.25)),
       ),
     );
   }
@@ -182,12 +161,8 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         color: Colors.white70,
         fontWeight: FontWeight.bold,
       ),
-      decoration: _decoration(label).copyWith(
-        suffixIcon: Icon(
-          Icons.lock_outline,
-          color: muted,
-        ),
-      ),
+      decoration: _decoration(label)
+          .copyWith(suffixIcon: Icon(Icons.lock_outline, color: muted)),
     );
   }
 
@@ -219,9 +194,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     }
 
     if (activeCategories.isEmpty) {
-      showMessage(
-        'Please create or activate a category first.',
-      );
+      showMessage('Please create or activate a category first.');
       return;
     }
 
@@ -230,16 +203,13 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     final descriptionController = TextEditingController();
     final costController = TextEditingController();
     final sellingController = TextEditingController();
-    final quantityController =
-        TextEditingController(text: '0');
-    final minimumController =
-        TextEditingController(text: '5');
+    final quantityController = TextEditingController(text: '0');
+    final minimumController = TextEditingController(text: '5');
     final supplierController = TextEditingController();
 
     final generatedSku = CodeGenerator.next(
       prefix: 'PR',
-      existingCodes:
-          inventory.products.map((product) => product.sku),
+      existingCodes: inventory.products.map((product) => product.sku),
     );
 
     String category = activeCategories.first.name;
@@ -265,10 +235,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                     children: [
                       _sectionTitle('Basic Information'),
 
-                      _field(
-                        nameController,
-                        'Product Name *',
-                      ),
+                      _field(nameController, 'Product Name *'),
 
                       _readOnlyCode(
                         generatedSku,
@@ -277,10 +244,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
 
                       const SizedBox(height: 12),
 
-                      _field(
-                        barcodeController,
-                        'Barcode',
-                      ),
+                      _field(barcodeController, 'Barcode'),
 
                       _field(
                         descriptionController,
@@ -293,9 +257,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       DropdownButtonFormField<String>(
                         value: category,
                         dropdownColor: panel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                        ),
+                        style: const TextStyle(color: Colors.white),
                         decoration: _decoration('Category *'),
                         items: activeCategories.map((item) {
                           return DropdownMenuItem<String>(
@@ -319,8 +281,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       _field(
                         costController,
                         'Cost / Purchase Price *',
-                        keyboardType:
-                            const TextInputType.numberWithOptions(
+                        keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                       ),
@@ -328,8 +289,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       _field(
                         sellingController,
                         'Selling Price *',
-                        keyboardType:
-                            const TextInputType.numberWithOptions(
+                        keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                       ),
@@ -341,11 +301,8 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       DropdownButtonFormField<String>(
                         value: unit,
                         dropdownColor: panel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                        ),
-                        decoration:
-                            _decoration('Unit of Measurement'),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: _decoration('Unit of Measurement'),
                         items: units.map((item) {
                           return DropdownMenuItem<String>(
                             value: item,
@@ -378,9 +335,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       DropdownButtonFormField<String>(
                         value: selectedBranchId,
                         dropdownColor: panel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                        ),
+                        style: const TextStyle(color: Colors.white),
                         decoration: _decoration('Initial Branch'),
                         items: activeBranches.map((branch) {
                           return DropdownMenuItem<String>(
@@ -404,9 +359,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       DropdownButtonFormField<String>(
                         value: null,
                         dropdownColor: panel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                        ),
+                        style: const TextStyle(color: Colors.white),
                         decoration: _decoration('Select Supplier'),
                         hint: Text(
                           supplierOptions.isEmpty
@@ -433,10 +386,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
 
                       Text(
                         'The opening quantity will be assigned to the selected branch. You can allocate more stock to other branches later.',
-                        style: TextStyle(
-                          color: muted,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: muted, fontSize: 12),
                       ),
                     ],
                   ),
@@ -447,30 +397,23 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   onPressed: () {
                     Navigator.pop(dialogContext);
                   },
-                  child: Text(
-                    'Cancel',
-                    style: TextStyle(color: muted),
-                  ),
+                  child: Text('Cancel', style: TextStyle(color: muted)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: blue,
                     foregroundColor: Colors.white,
                   ),
-                  onPressed: () {
+                  onPressed: () async {
                     final name = nameController.text.trim();
-                    final cost = double.tryParse(
-                      costController.text.trim(),
-                    );
+                    final cost = double.tryParse(costController.text.trim());
                     final selling = double.tryParse(
                       sellingController.text.trim(),
                     );
                     final quantity = int.tryParse(
                       quantityController.text.trim(),
                     );
-                    final minimum = int.tryParse(
-                      minimumController.text.trim(),
-                    );
+                    final minimum = int.tryParse(minimumController.text.trim());
 
                     if (name.isEmpty ||
                         cost == null ||
@@ -481,31 +424,42 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                         selling < 0 ||
                         quantity < 0 ||
                         minimum < 0) {
-                      showMessage(
-                        'Please enter valid product details.',
-                      );
+                      showMessage('Please enter valid product details.');
                       return;
                     }
 
+                    final selectedSuppliers = ref
+                        .read(inventorySupplierProvider)
+                        .activeSuppliers
+                        .where(
+                          (supplier) =>
+                              supplier.name == supplierController.text.trim(),
+                        )
+                        .toList();
+
+                    final selectedSupplierId = selectedSuppliers.isEmpty
+                        ? ''
+                        : selectedSuppliers.first.id;
                     try {
-                      ref.read(inventoryProvider).addProduct(
+                      await ref
+                          .read(inventoryProvider)
+                          .addProduct(
                             name: name,
                             sku: generatedSku,
                             category: category,
-                            barcode:
-                                barcodeController.text.trim(),
-                            description:
-                                descriptionController.text.trim(),
+                            barcode: barcodeController.text.trim(),
+                            description: descriptionController.text.trim(),
                             costPrice: cost,
                             sellingPrice: selling,
                             unit: unit,
                             openingQuantity: quantity,
                             minimumStock: minimum,
-                            supplier:
-                                supplierController.text.trim(),
+                            supplier: supplierController.text.trim(),
+                            supplierId: selectedSupplierId,
                             initialBranchId: selectedBranchId,
                           );
 
+                      if (!dialogContext.mounted || !mounted) return;
                       Navigator.pop(dialogContext);
 
                       showMessage(
@@ -513,10 +467,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       );
                     } catch (error) {
                       showMessage(
-                        error.toString().replaceFirst(
-                              'Exception: ',
-                              '',
-                            ),
+                        error.toString().replaceFirst('Exception: ', ''),
                       );
                     }
                   },
@@ -538,7 +489,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       supplierController.dispose();
     });
   }
-
   // PART 2 CONTINUES WITH EDIT PRODUCT.
   // ==========================================================
   // EDIT PRODUCT
@@ -551,23 +501,18 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         .where((category) => category.active)
         .toList();
 
-    final activeSuppliers = ref
-        .read(inventorySupplierProvider)
-        .activeSuppliers;
+    final activeSuppliers = ref.read(inventorySupplierProvider).activeSuppliers;
 
     if (activeCategories.isEmpty) {
-      showMessage(
-        'Please activate at least one category before editing.',
-      );
+      showMessage('Please activate at least one category before editing.');
       return;
     }
 
-    final nameController =
-        TextEditingController(text: product.name);
-    final barcodeController =
-        TextEditingController(text: product.barcode);
-    final descriptionController =
-        TextEditingController(text: product.description);
+    final nameController = TextEditingController(text: product.name);
+    final barcodeController = TextEditingController(text: product.barcode);
+    final descriptionController = TextEditingController(
+      text: product.description,
+    );
     final costController = TextEditingController(
       text: product.costPrice.toString(),
     );
@@ -577,23 +522,19 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     final minimumController = TextEditingController(
       text: product.minimumStock.toString(),
     );
-    final supplierController =
-        TextEditingController(text: product.supplier);
+    final supplierController = TextEditingController(text: product.supplier);
 
-    final categoryNames =
-        activeCategories.map((item) => item.name).toList();
+    final categoryNames = activeCategories.map((item) => item.name).toList();
 
     String category = categoryNames.contains(product.category)
         ? product.category
         : categoryNames.first;
 
-    String unit =
-        units.contains(product.unit) ? product.unit : units.first;
+    String unit = units.contains(product.unit) ? product.unit : units.first;
 
     final supplierOptions = <String>{
       ...activeSuppliers.map((supplier) => supplier.name),
-      if (product.supplier.trim().isNotEmpty)
-        product.supplier.trim(),
+      if (product.supplier.trim().isNotEmpty) product.supplier.trim(),
     }.toList();
 
     showDialog(
@@ -615,22 +556,13 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                     children: [
                       _sectionTitle('Product Information'),
 
-                      _field(
-                        nameController,
-                        'Product Name *',
-                      ),
+                      _field(nameController, 'Product Name *'),
 
-                      _readOnlyCode(
-                        product.sku,
-                        'Product Code',
-                      ),
+                      _readOnlyCode(product.sku, 'Product Code'),
 
                       const SizedBox(height: 12),
 
-                      _field(
-                        barcodeController,
-                        'Barcode',
-                      ),
+                      _field(barcodeController, 'Barcode'),
 
                       _field(
                         descriptionController,
@@ -643,9 +575,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       DropdownButtonFormField<String>(
                         value: category,
                         dropdownColor: panel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                        ),
+                        style: const TextStyle(color: Colors.white),
                         decoration: _decoration('Category *'),
                         items: activeCategories.map((item) {
                           return DropdownMenuItem<String>(
@@ -669,8 +599,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       _field(
                         costController,
                         'Cost / Purchase Price *',
-                        keyboardType:
-                            const TextInputType.numberWithOptions(
+                        keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                       ),
@@ -678,8 +607,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       _field(
                         sellingController,
                         'Selling Price *',
-                        keyboardType:
-                            const TextInputType.numberWithOptions(
+                        keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                       ),
@@ -691,11 +619,8 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       DropdownButtonFormField<String>(
                         value: unit,
                         dropdownColor: panel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                        ),
-                        decoration:
-                            _decoration('Unit of Measurement'),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: _decoration('Unit of Measurement'),
                         items: units.map((item) {
                           return DropdownMenuItem<String>(
                             value: item,
@@ -724,32 +649,25 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       _sectionTitle('Supplier Information'),
 
                       DropdownButtonFormField<String>(
-                        value: supplierOptions.contains(
-                          supplierController.text,
-                        )
+                        value: supplierOptions.contains(supplierController.text)
                             ? supplierController.text
                             : null,
                         dropdownColor: panel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                        ),
+                        style: const TextStyle(color: Colors.white),
                         decoration: _decoration('Select Supplier'),
                         hint: Text(
                           'Choose a supplier',
                           style: TextStyle(color: muted),
                         ),
                         items: supplierOptions.map((name) {
-                          final isInactive =
-                              !activeSuppliers.any(
+                          final isInactive = !activeSuppliers.any(
                             (supplier) => supplier.name == name,
                           );
 
                           return DropdownMenuItem<String>(
                             value: name,
                             child: Text(
-                              isInactive
-                                  ? '$name (Inactive / old)'
-                                  : name,
+                              isInactive ? '$name (Inactive / old)' : name,
                             ),
                           );
                         }).toList(),
@@ -766,10 +684,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
 
                       Text(
                         'Product code and current stock quantities cannot be changed from this form. Use Stock Management to adjust stock.',
-                        style: TextStyle(
-                          color: muted,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: muted, fontSize: 12),
                       ),
                     ],
                   ),
@@ -780,27 +695,20 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   onPressed: () {
                     Navigator.pop(dialogContext);
                   },
-                  child: Text(
-                    'Cancel',
-                    style: TextStyle(color: muted),
-                  ),
+                  child: Text('Cancel', style: TextStyle(color: muted)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: blue,
                     foregroundColor: Colors.white,
                   ),
-                  onPressed: () {
+                  onPressed: () async {
                     final name = nameController.text.trim();
-                    final cost = double.tryParse(
-                      costController.text.trim(),
-                    );
+                    final cost = double.tryParse(costController.text.trim());
                     final selling = double.tryParse(
                       sellingController.text.trim(),
                     );
-                    final minimum = int.tryParse(
-                      minimumController.text.trim(),
-                    );
+                    final minimum = int.tryParse(minimumController.text.trim());
 
                     if (name.isEmpty ||
                         cost == null ||
@@ -809,39 +717,46 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                         cost < 0 ||
                         selling < 0 ||
                         minimum < 0) {
-                      showMessage(
-                        'Please enter valid product details.',
-                      );
+                      showMessage('Please enter valid product details.');
                       return;
                     }
 
+                    final selectedSuppliers = activeSuppliers
+                        .where(
+                          (supplier) =>
+                              supplier.name == supplierController.text.trim(),
+                        )
+                        .toList();
+
+                    final String? selectedSupplierId =
+                        supplierController.text.trim().isEmpty
+                        ? ''
+                        : selectedSuppliers.isEmpty
+                        ? product.supplierId
+                        : selectedSuppliers.first.id;
                     try {
-                      ref.read(inventoryProvider).updateProduct(
+                      await ref
+                          .read(inventoryProvider)
+                          .updateProduct(
                             productId: product.id,
                             name: name,
                             category: category,
                             costPrice: cost,
                             sellingPrice: selling,
-                            barcode:
-                                barcodeController.text.trim(),
-                            description:
-                                descriptionController.text.trim(),
+                            barcode: barcodeController.text.trim(),
+                            description: descriptionController.text.trim(),
                             unit: unit,
                             minimumStock: minimum,
-                            supplier:
-                                supplierController.text.trim(),
+                            supplier: supplierController.text.trim(),
+                            supplierId: selectedSupplierId,
                           );
 
+                      if (!dialogContext.mounted || !mounted) return;
                       Navigator.pop(dialogContext);
-                      showMessage(
-                        'Product updated successfully.',
-                      );
+                      showMessage('Product updated successfully.');
                     } catch (error) {
                       showMessage(
-                        error.toString().replaceFirst(
-                              'Exception: ',
-                              '',
-                            ),
+                        error.toString().replaceFirst('Exception: ', ''),
                       );
                     }
                   },
@@ -867,21 +782,19 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   // DELETE PRODUCT
   // ==========================================================
 
-  Future<bool> _confirmDeleteProduct(
-    InventoryProduct product,
-  ) async {
+  Future<bool> _confirmDeleteProduct(InventoryProduct product) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: panel,
           title: const Text(
-            'Delete Product?',
+            'Deactivate Product?',
             style: TextStyle(color: Colors.white),
           ),
           content: Text(
-            'Are you sure you want to delete "${product.name}"? '
-            'This action cannot be undone.',
+            'Are you sure you want to deactivate "${product.name}"? '
+            'The product will be hidden from active lists. Existing stock and sales history will be kept.',
             style: TextStyle(color: muted),
           ),
           actions: [
@@ -899,7 +812,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Delete'),
+              child: const Text('Deactivate'),
             ),
           ],
         );
@@ -911,13 +824,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     }
 
     try {
-      ref.read(inventoryProvider).deleteProduct(product.id);
-      showMessage('Product deleted successfully.');
+      await ref.read(inventoryProvider).deleteProduct(product.id);
+      showMessage('Product deactivated successfully.');
       return true;
     } catch (error) {
-      showMessage(
-        error.toString().replaceFirst('Exception: ', ''),
-      );
+      showMessage(error.toString().replaceFirst('Exception: ', ''));
       return false;
     }
   }
@@ -936,9 +847,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       isScrollControlled: true,
       backgroundColor: panel,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(22),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (sheetContext) {
         return DraggableScrollableSheet(
@@ -979,7 +888,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: () {
+                    onPressed: () async {
                       Navigator.pop(sheetContext, true);
                     },
                     icon: const Icon(Icons.edit_outlined),
@@ -996,8 +905,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: () async {
-                      final deleted =
-                          await _confirmDeleteProduct(product);
+                      final deleted = await _confirmDeleteProduct(product);
 
                       if (deleted && sheetContext.mounted) {
                         Navigator.pop(sheetContext, false);
@@ -1054,8 +962,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 ),
                 const SizedBox(height: 10),
                 ...branches.map((branch) {
-                  final quantity =
-                      product.branchQuantities[branch.id] ?? 0;
+                  final quantity = product.branchQuantities[branch.id] ?? 0;
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
@@ -1106,10 +1013,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         children: [
           SizedBox(
             width: 125,
-            child: Text(
-              title,
-              style: TextStyle(color: muted),
-            ),
+            child: Text(title, style: TextStyle(color: muted)),
           ),
           Expanded(
             child: Text(
@@ -1148,8 +1052,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       selectedCategory = 'All';
     }
 
-    final visibleProducts =
-        getFilteredProducts(inventory.products);
+    final visibleProducts = getFilteredProducts(inventory.products);
 
     return Scaffold(
       backgroundColor: const Color(0xFF080B12),
@@ -1175,8 +1078,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
               child: InventoryListToolbar(
                 searchController: searchController,
-                searchHint:
-                    'Search name, code, barcode, category...',
+                searchHint: 'Search name, code, barcode, category...',
                 onSearchChanged: (_) => setState(() {}),
                 sortOptions: const {
                   'name_az': 'Name: A–Z',
@@ -1210,8 +1112,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 scrollDirection: Axis.horizontal,
                 itemCount: filterCategories.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(width: 8),
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   final category = filterCategories[index];
                   final selected = selectedCategory == category;
@@ -1249,10 +1150,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   ),
                   Text(
                     '${visibleProducts.length} Products',
-                    style: TextStyle(
-                      color: blue,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: blue, fontSize: 12),
                   ),
                 ],
               ),
@@ -1359,10 +1257,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                                 ),
                                 Text(
                                   product.unit,
-                                  style: TextStyle(
-                                    color: muted,
-                                    fontSize: 10,
-                                  ),
+                                  style: TextStyle(color: muted, fontSize: 10),
                                 ),
                                 const SizedBox(height: 5),
                                 Text(

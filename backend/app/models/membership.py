@@ -1,7 +1,14 @@
-
 import uuid
 
-from sqlalchemy import String, ForeignKey, DateTime, func, UniqueConstraint
+from sqlalchemy import (
+    String,
+    ForeignKey,
+    DateTime,
+    func,
+    UniqueConstraint,
+    JSON,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.session import Base
@@ -39,6 +46,13 @@ class OrganizationMember(Base):
     role: Mapped[str] = mapped_column(
         String(30),
         default="staff",
+        nullable=False
+    )
+
+    permissions: Mapped[dict] = mapped_column(
+        JSON,
+        default=dict,
+        server_default=text("'{}'"),
         nullable=False
     )
 
