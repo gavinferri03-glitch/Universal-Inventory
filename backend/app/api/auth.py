@@ -1,4 +1,3 @@
-
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -17,7 +16,10 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.post("/register", response_model=AuthResponse)
-def register(data: RegisterRequest, db: Session = Depends(get_db)):
+def register(
+    data: RegisterRequest,
+    db: Session = Depends(get_db),
+):
     email = data.email.strip().lower()
 
     existing_user = db.scalar(
@@ -27,17 +29,17 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     if existing_user:
         raise HTTPException(
             status_code=409,
-            detail="Email already registered"
+            detail="Email already registered",
         )
 
     organization = Organization(
         name=data.organization_name.strip(),
-        slug=f"org-{uuid.uuid4().hex[:12]}"
+        slug=f"org-{uuid.uuid4().hex[:12]}",
     )
 
     user = User(
         email=email,
-        hashed_password=hash_password(data.password)
+        hashed_password=hash_password(data.password),
     )
 
     db.add_all([organization, user])
@@ -46,21 +48,27 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     membership = OrganizationMember(
         organization_id=organization.id,
         user_id=user.id,
-        role="owner"
+        role="owner",
     )
 
     db.add(membership)
     db.commit()
 
     return AuthResponse(
-        access_token=create_access_token(user.id),
+        access_token=create_access_token(
+            user.id,
+            organization.id,
+        ),
         user_id=user.id,
-        organization_id=organization.id
+        organization_id=organization.id,
     )
 
 
 @router.post("/login", response_model=AuthResponse)
-def login(data: LoginRequest, db: Session = Depends(get_db)):
+def login(
+    data: LoginRequest,
+    db: Session = Depends(get_db),
+):
     email = data.email.strip().lower()
 
     user = db.scalar(
@@ -69,11 +77,17 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
 
     if not user or not verify_password(
         data.password,
-        user.hashed_password
+        user.hashed_password,
     ):
         raise HTTPException(
             status_code=401,
-            detail="Invalid email or password"
+            detail="Invalid email or password",
+        )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail="User account is inactive",
         )
 
     membership = db.scalar(
@@ -85,11 +99,14 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
     if not membership:
         raise HTTPException(
             status_code=403,
-            detail="No organization membership found"
+            detail="No business membership found",
         )
 
     return AuthResponse(
-        access_token=create_access_token(user.id),
+        access_token=create_access_token(
+            user.id,
+            membership.organization_id,
+        ),
         user_id=user.id,
-        organization_id=membership.organization_id
+        organization_id=membership.organization_id,
     )

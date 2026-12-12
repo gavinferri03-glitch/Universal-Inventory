@@ -5,10 +5,15 @@ from jose import jwt
 
 from app.core.config import settings
 
-ALGORITHM = "HS256"
+
+ALGORITHM = settings.jwt_algorithm
 
 
-def create_access_token(user_id: str) -> str:
+def create_access_token(
+    user_id: str,
+    organization_id: str | None = None
+) -> str:
+
     expires = datetime.now(timezone.utc) + timedelta(
         minutes=settings.access_token_expire_minutes
     )
@@ -17,6 +22,9 @@ def create_access_token(user_id: str) -> str:
         "sub": user_id,
         "exp": expires
     }
+
+    if organization_id:
+        payload["organization_id"] = organization_id
 
     return jwt.encode(
         payload,

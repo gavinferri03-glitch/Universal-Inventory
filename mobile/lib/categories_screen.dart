@@ -97,7 +97,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     );
   }
 
-  void showCategoryDialog({InventoryCategory? category}) {
+  Future<void> showCategoryDialog({InventoryCategory? category}) async {
     final inventory = ref.read(inventoryProvider);
     final isEditing = category != null;
 
@@ -115,7 +115,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
             existingCodes: inventory.categories.map((item) => item.code),
           );
 
-    showDialog(
+    await showDialog(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
@@ -163,7 +163,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                 backgroundColor: blue,
                 foregroundColor: Colors.white,
               ),
-              onPressed: () {
+              onPressed: () async {
                 final name = nameController.text.trim();
                 final description = descriptionController.text.trim();
 
@@ -174,13 +174,13 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
 
                 try {
                   if (isEditing) {
-                    inventory.updateCategory(
+                    await inventory.updateCategory(
                       categoryId: category.id,
                       name: name,
                       description: description,
                     );
                   } else {
-                    inventory.addCategory(
+                    await inventory.addCategory(
                       name: name,
                       code: code,
                       description: description,
@@ -266,18 +266,18 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     );
   }
 
-  void confirmDelete(InventoryCategory category) {
-    showDialog(
+  Future<void> confirmDelete(InventoryCategory category) async {
+    await showDialog(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: panel,
           title: const Text(
-            'Delete Category?',
+            'Deactivate Category?',
             style: TextStyle(color: Colors.white),
           ),
           content: Text(
-            'Are you sure you want to delete "${category.name}"?',
+            'Are you sure you want to deactivate "${category.name}"?',
             style: const TextStyle(color: Colors.white70),
           ),
           actions: [
@@ -286,12 +286,12 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
               child: const Text('Cancel'),
             ),
             TextButton(
-              onPressed: () {
+              onPressed: () async {
                 try {
-                  ref.read(inventoryProvider).deleteCategory(category.id);
+                  await ref.read(inventoryProvider).deleteCategory(category.id);
                   Navigator.pop(dialogContext);
                   setState(() {});
-                  showMessage('Category deleted successfully.');
+                  showMessage('Category deactivated successfully.');
                 } catch (error) {
                   Navigator.pop(dialogContext);
                   showMessage(
@@ -300,7 +300,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                 }
               },
               child: const Text(
-                'Delete',
+                'Deactivate',
                 style: TextStyle(color: Colors.redAccent),
               ),
             ),
@@ -310,9 +310,9 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     );
   }
 
-  void toggleCategory(InventoryCategory category) {
+  Future<void> toggleCategory(InventoryCategory category) async {
     try {
-      ref.read(inventoryProvider).toggleCategoryStatus(category.id);
+      await ref.read(inventoryProvider).toggleCategoryStatus(category.id);
       setState(() {});
       showMessage(
         category.active
@@ -498,7 +498,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                       const PopupMenuItem(
                                         value: 'delete',
                                         child: Text(
-                                          'Delete',
+                                          'Deactivate',
                                           style: TextStyle(
                                             color: Colors.redAccent,
                                           ),
@@ -565,3 +565,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     );
   }
 }
+
+
+
+

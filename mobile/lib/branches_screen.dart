@@ -91,7 +91,7 @@ class _BranchesScreenState extends ConsumerState<BranchesScreen> {
     );
   }
 
-  void showBranchForm({InventoryBranch? branch}) {
+  Future<void> showBranchForm({InventoryBranch? branch}) async {
     final inventory = ref.read(inventoryProvider);
 
     final nameController =
@@ -116,7 +116,7 @@ class _BranchesScreenState extends ConsumerState<BranchesScreen> {
     final managerController =
         TextEditingController(text: branch?.manager ?? '');
 
-    showDialog(
+    await showDialog(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
@@ -156,7 +156,7 @@ class _BranchesScreenState extends ConsumerState<BranchesScreen> {
                 backgroundColor: blue,
                 foregroundColor: Colors.white,
               ),
-              onPressed: () {
+              onPressed: () async {
                 final name = nameController.text.trim();
                 final code = codeController.text.trim();
                 final city = cityController.text.trim();
@@ -170,7 +170,7 @@ class _BranchesScreenState extends ConsumerState<BranchesScreen> {
                   final inventory = ref.read(inventoryProvider);
 
                   if (branch == null) {
-                    inventory.addBranch(
+                    await inventory.addBranch(
                       name: name,
                       code: code,
                       city: city,
@@ -180,7 +180,7 @@ class _BranchesScreenState extends ConsumerState<BranchesScreen> {
                       manager: managerController.text.trim(),
                     );
                   } else {
-                    inventory.updateBranch(
+                    await inventory.updateBranch(
                       id: branch.id,
                       name: name,
                       code: code,
@@ -192,6 +192,8 @@ class _BranchesScreenState extends ConsumerState<BranchesScreen> {
                     );
                   }
 
+                  if (!mounted) return;
+
                   Navigator.pop(dialogContext);
                   setState(() {});
 
@@ -201,9 +203,11 @@ class _BranchesScreenState extends ConsumerState<BranchesScreen> {
                         : 'Branch updated successfully.',
                   );
                 } catch (error) {
-                  showMessage(
-                    error.toString().replaceFirst('Exception: ', ''),
-                  );
+                  if (mounted) {
+                    showMessage(
+                      error.toString().replaceFirst('Exception: ', ''),
+                    );
+                  }
                 }
               },
               child: Text(branch == null ? 'Save Branch' : 'Update Branch'),
@@ -294,13 +298,18 @@ class _BranchesScreenState extends ConsumerState<BranchesScreen> {
                             backgroundColor: blue,
                             foregroundColor: Colors.white,
                           ),
-                          onPressed: () {
-                            ref
-                                .read(inventoryProvider)
-                                .toggleBranchStatus(branch.id);
-                            Navigator.pop(sheetContext);
-                            setState(() {});
-                          },
+                          onPressed: () async {
+                            try {
+                              await ref.read(inventoryProvider).toggleBranchStatus(branch.id);
+                              if (!mounted) return;
+                              Navigator.pop(sheetContext);
+                              setState(() {});
+                            } catch (error) {
+                              if (mounted) {
+                                showMessage(error.toString().replaceFirst('Exception: ', ''));
+                              }
+                            }
+                            },
                           child: Text(
                             branch.active ? 'Deactivate' : 'Activate',
                           ),
@@ -516,3 +525,7 @@ class _BranchesScreenState extends ConsumerState<BranchesScreen> {
     );
   }
 }
+
+
+
+

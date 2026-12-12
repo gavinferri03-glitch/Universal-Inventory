@@ -1,13 +1,64 @@
 part of 'inventory_data.dart';
 
 extension InventoryCategories on InventoryData {
-  void addCategory({
+  InventoryCategory _categoryFromApiResponse(dynamic response) {
+    if (response is! Map) {
+      throw const FormatException(
+        'The server returned an invalid category record.',
+      );
+    }
+
+    final item = Map<String, dynamic>.from(response);
+    final id = item['id']?.toString() ?? '';
+    final name = item['name']?.toString() ?? '';
+
+    if (id.isEmpty || name.isEmpty) {
+      throw const FormatException(
+        'The server returned a category without an ID or name.',
+      );
+    }
+
+    return InventoryCategory(
+      id: id,
+      name: name,
+      code: item['code']?.toString() ?? '',
+      description: item['description']?.toString() ?? '',
+      active: item['is_active'] is bool
+          ? item['is_active'] as bool
+          : true,
+    );
+  }
+
+  Future<void> syncCategoriesFromBackend() async {
+    final response = await inventoryApi.getJson('/categories/');
+
+    if (response is! List) {
+      throw const FormatException(
+        'The server returned an invalid category list.',
+      );
+    }
+
+    final remoteCategories = <InventoryCategory>[];
+
+    for (final value in response) {
+      remoteCategories.add(_categoryFromApiResponse(value));
+    }
+
+    _categories
+      ..clear()
+      ..addAll(remoteCategories);
+
+    notifyListeners();
+  }
+
+  Future<void> addCategory({
     required String name,
     required String code,
     String description = '',
-  }) {
+  }) async {
     final cleanName = name.trim();
     final cleanCode = code.trim();
+    final cleanDescription = description.trim();
 
     if (cleanName.isEmpty || cleanCode.isEmpty) {
       throw Exception('Category name and code are required.');
@@ -19,30 +70,24 @@ extension InventoryCategories on InventoryData {
       throw Exception('Category name already exists.');
     }
 
-    if (_categories.any(
-      (item) => item.code.toLowerCase() == cleanCode.toLowerCase(),
-    )) {
-      throw Exception('Category code already exists.');
-    }
-
-    _categories.add(
-      InventoryCategory(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        name: cleanName,
-        code: cleanCode,
-        description: description.trim(),
-        active: true,
-      ),
+    final response = await inventoryApi.postJson(
+      '/categories/',
+      {
+        'name': cleanName,
+        'description':
+            cleanDescription.isEmpty ? null : cleanDescription,
+      },
     );
 
+    _categories.add(_categoryFromApiResponse(response));
     notifyListeners();
   }
 
-  void updateCategory({
+  Future<void> updateCategory({
     required String categoryId,
     required String name,
     String description = '',
-  }) {
+  }) async {
     final index = _categories.indexWhere(
       (item) => item.id == categoryId,
     );
@@ -52,6 +97,7 @@ extension InventoryCategories on InventoryData {
     }
 
     final cleanName = name.trim();
+    final cleanDescription = description.trim();
 
     if (cleanName.isEmpty) {
       throw Exception('Category name is required.');
@@ -65,16 +111,16 @@ extension InventoryCategories on InventoryData {
       throw Exception('Category name already exists.');
     }
 
-    final oldCategory = _categories[index];
-
-    _categories[index] = InventoryCategory(
-      id: oldCategory.id,
-      name: cleanName,
-      code: oldCategory.code,
-      description: description.trim(),
-      active: oldCategory.active,
+    final response = await inventoryApi.patchJson(
+      '/categories/$categoryId',
+      {
+        'name': cleanName,
+        'description':
+            cleanDescription.isEmpty ? null : cleanDescription,
+      },
     );
 
+    _categories[index] = _categoryFromApiResponse(response);
     notifyListeners();
   }
 
@@ -95,7 +141,7 @@ extension InventoryCategories on InventoryData {
         .length;
   }
 
-  void deleteCategory(String categoryId) {
+  Future<void> deleteCategory(String categoryId) async {
     final category = getCategoryById(categoryId);
 
     if (category == null) {
@@ -107,14 +153,26 @@ extension InventoryCategories on InventoryData {
           item.category.toLowerCase() ==
           category.name.toLowerCase(),
     )) {
-      throw Exception('Cannot delete a category containing products.');
+      throw Exception('Cannot deactivate a category containing products.');
     }
 
-    _categories.removeWhere((item) => item.id == categoryId);
-    notifyListeners();
+    await _setCategoryActive(categoryId, false);
   }
 
-  void toggleCategoryStatus(String categoryId) {
+  Future<void> toggleCategoryStatus(String categoryId) async {
+    final category = getCategoryById(categoryId);
+
+    if (category == null) {
+      throw Exception('Category not found.');
+    }
+
+    await _setCategoryActive(categoryId, !category.active);
+  }
+
+  Future<void> _setCategoryActive(
+    String categoryId,
+    bool active,
+  ) async {
     final index = _categories.indexWhere(
       (item) => item.id == categoryId,
     );
@@ -123,16 +181,12 @@ extension InventoryCategories on InventoryData {
       throw Exception('Category not found.');
     }
 
-    final oldCategory = _categories[index];
-
-    _categories[index] = InventoryCategory(
-      id: oldCategory.id,
-      name: oldCategory.name,
-      code: oldCategory.code,
-      description: oldCategory.description,
-      active: !oldCategory.active,
+    final response = await inventoryApi.patchJson(
+      '/categories/$categoryId',
+      {'is_active': active},
     );
 
+    _categories[index] = _categoryFromApiResponse(response);
     notifyListeners();
   }
 }

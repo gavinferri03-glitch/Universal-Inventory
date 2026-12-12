@@ -17,6 +17,7 @@ class InventoryProduct {
   final String unit;
   final int minimumStock;
   final String supplier;
+  final String supplierId;
 
   int quantity;
   final Map<String, int> branchQuantities;
@@ -33,6 +34,7 @@ class InventoryProduct {
     this.unit = 'Pieces',
     this.minimumStock = 5,
     this.supplier = '',
+    this.supplierId = '',
     required this.quantity,
     Map<String, int>? branchQuantities,
   }) : branchQuantities = branchQuantities ?? {};
@@ -44,7 +46,6 @@ class InventoryProduct {
     return (profitPerUnit / sellingPrice) * 100;
   }
 }
-
 // CATEGORY MODEL
 
 class InventoryCategory {
