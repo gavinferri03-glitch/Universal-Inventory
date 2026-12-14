@@ -3,9 +3,16 @@ name: Build Universal Inventory Android
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android.yml"
   push:
     branches:
       - main
+      - backend/multi-business-access
     paths:
       - "mobile/**"
       - ".github/workflows/android.yml"

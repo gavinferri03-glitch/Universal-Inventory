@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class TermsConditionsScreen extends StatelessWidget {
@@ -20,9 +19,9 @@ class TermsConditionsScreen extends StatelessWidget {
           'Universal Inventory is designed to help businesses manage products, categories, suppliers, branches, stock movements, sales, payments and related business records. You may use the application only for lawful business purposes.'
     },
     {
-      'title': '3. Accounts and User Responsibility',
+      'title': '3. Device and User Responsibility',
       'body':
-          'You are responsible for keeping your account credentials confidential and for activities performed through your account. Business owners and administrators are responsible for granting appropriate access to employees and reviewing their activities.'
+          'The mobile app does not use online accounts. Anyone with access to the unlocked device may be able to view or change its locally stored business information. Protect the device and review entries made by anyone who uses it.'
     },
     {
       'title': '4. Accuracy of Business Records',
@@ -40,19 +39,19 @@ class TermsConditionsScreen extends StatelessWidget {
           'Users are responsible for entering correct sales information and payment status. Changes to payment records and sales returns should be made only by authorized users and should reflect genuine transactions. Keep supporting receipts and financial records separately where required.'
     },
     {
-      'title': '7. Branches and Employees',
+      'title': '7. Branches and Staff Directory',
       'body':
-          'Each business is responsible for managing its branches, employees, permissions and access. You must ensure that users are authorized to view or change the business information available to them.'
+          'Branch records and staff directory entries are stored locally on this device. Staff roles are descriptive only; the directory does not create sign-in accounts or restrict access to app features. Anyone with access to the unlocked device may be able to view or change its information.'
     },
     {
       'title': '8. Data, Privacy and Storage',
       'body':
-          'Business information entered into the application is used to provide its inventory-management functions. The current prototype does not provide a permanent cloud database or guaranteed cloud synchronization. Data may be stored temporarily in application memory and may be lost when the application closes, restarts or its data is cleared. Do not enter confidential or critical information unless you understand these limitations.'
+          'Business information is stored in local storage on this device for the app’s inventory functions. The mobile app does not require an online account or synchronize records with a server. Saved information can be erased if app storage is cleared, the app is uninstalled, or the device is damaged or lost. Keep independent copies of critical records.'
     },
     {
       'title': '9. Backups and Record Keeping',
       'body':
-          'Until reliable permanent storage and backup features are available, you must maintain independent copies of important business, inventory and financial records. Do not rely on this prototype as the sole record of your business.'
+          'The app stores records on this device but does not provide automatic cloud backup. You are responsible for keeping separate copies of important business, inventory and financial records.'
     },
     {
       'title': '10. Availability and Prototype Limitations',
@@ -62,7 +61,7 @@ class TermsConditionsScreen extends StatelessWidget {
     {
       'title': '11. Limitation of Liability',
       'body':
-          'To the extent permitted by applicable law, the developers are not responsible for losses arising from inaccurate user entries, lost data, interrupted service, unauthorized access caused by failure to protect account credentials, or reliance on prototype features. Nothing in these terms excludes liability that cannot legally be excluded.'
+          'To the extent permitted by applicable law, the developers are not responsible for losses arising from inaccurate entries, lost or damaged devices, erased local data, unauthorized access to an unlocked device, or reliance on prototype features. Nothing in these terms excludes liability that cannot legally be excluded.'
     },
     {
       'title': '12. Lawful Use',
