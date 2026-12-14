@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'inventory_models.dart';
 import 'inventory_suppliers.dart';
@@ -37,6 +40,9 @@ String _newLocalId(String prefix, Iterable<String> existingIds) {
 // ============================================================
 
 class InventoryData extends ChangeNotifier {
+  static const String _purchaseStorageKey =
+      'inventory_purchase_transactions_v1';
+
   final NotificationCenter notificationCenter = NotificationCenter();
 
   InventoryData() {
@@ -58,121 +64,13 @@ class InventoryData extends ChangeNotifier {
   // INITIAL DATA
   // ==========================================================
 
-  final List<InventoryCategory> _categories = [
-    InventoryCategory(
-      id: 'CAT-ID-001',
-      name: 'Electronics',
-      code: 'CAT-0001',
-      description: 'Electronic devices and equipment',
-      active: true,
-    ),
-    InventoryCategory(
-      id: 'CAT-ID-002',
-      name: 'Accessories',
-      code: 'CAT-0002',
-      description: 'Computer and mobile accessories',
-      active: true,
-    ),
-    InventoryCategory(
-      id: 'CAT-ID-003',
-      name: 'Furniture',
-      code: 'CAT-0003',
-      description: 'Office and home furniture',
-      active: true,
-    ),
-    InventoryCategory(
-      id: 'CAT-ID-004',
-      name: 'Other',
-      code: 'CAT-0004',
-      description: 'Miscellaneous products',
-      active: true,
-    ),
-  ];
+  final List<InventoryCategory> _categories = [];
 
-  final List<InventoryProduct> _products = [
-    InventoryProduct(
-      id: '1',
-      name: 'Wireless Mouse',
-      sku: 'PR-0001',
-      category: 'Electronics',
-      sellingPrice: 850,
-      costPrice: 600,
-      quantity: 20,
-      minimumStock: 5,
-      branchQuantities: {'1': 20},
-    ),
-    InventoryProduct(
-      id: '2',
-      name: 'USB Keyboard',
-      sku: 'PR-0002',
-      category: 'Accessories',
-      sellingPrice: 1200,
-      costPrice: 900,
-      quantity: 8,
-      minimumStock: 5,
-      branchQuantities: {'1': 8},
-    ),
-    InventoryProduct(
-      id: '3',
-      name: 'HDMI Cable',
-      sku: 'PR-0003',
-      category: 'Accessories',
-      sellingPrice: 450,
-      costPrice: 250,
-      quantity: 5,
-      minimumStock: 5,
-      branchQuantities: {'1': 5},
-    ),
-    InventoryProduct(
-      id: '4',
-      name: 'Bluetooth Speaker',
-      sku: 'PR-0004',
-      category: 'Electronics',
-      sellingPrice: 2500,
-      costPrice: 1800,
-      quantity: 35,
-      minimumStock: 5,
-      branchQuantities: {'1': 35},
-    ),
-  ];
+  final List<InventoryProduct> _products = [];
 
   final List<StockMovement> _movements = [];
 
-  final List<InventoryBranch> _branches = [
-    InventoryBranch(
-      id: '1',
-      name: 'Main Branch',
-      code: 'BR-0001',
-      city: 'Kathmandu',
-      address: 'New Road, Kathmandu',
-      phone: '9800000001',
-      email: 'kathmandu@example.com',
-      manager: 'Branch Manager',
-      active: true,
-    ),
-    InventoryBranch(
-      id: '2',
-      name: 'Pokhara Branch',
-      code: 'BR-0002',
-      city: 'Pokhara',
-      address: 'Lakeside, Pokhara',
-      phone: '9800000002',
-      email: 'pokhara@example.com',
-      manager: 'Branch Manager',
-      active: true,
-    ),
-    InventoryBranch(
-      id: '3',
-      name: 'Lalitpur Branch',
-      code: 'BR-0003',
-      city: 'Lalitpur',
-      address: 'Jawalakhel, Lalitpur',
-      phone: '9800000003',
-      email: 'lalitpur@example.com',
-      manager: 'Branch Manager',
-      active: false,
-    ),
-  ];
+  final List<InventoryBranch> _branches = [];
 
   final List<InventoryCustomer> _customers = [];
   final List<SaleRecord> _sales = [];
@@ -860,14 +758,56 @@ class InventoryData extends ChangeNotifier {
   // PERMANENT LOCAL STORAGE
   // ==========================================================
 
+  Future<Set<String>?> _loadPurchaseBranchIds() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final savedPurchases = preferences.getString(_purchaseStorageKey);
+
+      if (savedPurchases == null || savedPurchases.isEmpty) {
+        return <String>{};
+      }
+
+      final decoded = jsonDecode(savedPurchases);
+      if (decoded is! Map) return null;
+
+      final data = Map<String, dynamic>.from(decoded);
+      final branchIds = <String>{};
+
+      for (final key in ['purchaseOrders', 'supplierReturns']) {
+        final records = data[key];
+        if (records is! List) continue;
+
+        for (final record in records) {
+          if (record is! Map) continue;
+          final branchId = record['branchId']?.toString();
+          if (branchId != null && branchId.isNotEmpty) {
+            branchIds.add(branchId);
+          }
+        }
+      }
+
+      return branchIds;
+    } catch (error, stackTrace) {
+      debugPrint('Could not check saved purchase branch references: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      // Keep the sample branches if purchase data cannot be read safely.
+      return null;
+    }
+  }
+
   Future<void> initialize() async {
     if (_storageInitialized) return;
     _restoringStorage = true;
+    var removedSampleData = false;
 
     try {
       final savedData = await InventoryStorage.instance.loadSnapshot();
       if (savedData != null) {
-        _restoreSnapshot(savedData);
+        final purchaseBranchIds = await _loadPurchaseBranchIds();
+        removedSampleData = _restoreSnapshot(
+          savedData,
+          purchaseBranchIds: purchaseBranchIds,
+        );
       }
       _storageInitialized = true;
     } catch (error, stackTrace) {
@@ -878,7 +818,8 @@ class InventoryData extends ChangeNotifier {
       _restoringStorage = false;
     }
 
-    if (await InventoryStorage.instance.loadSnapshot() == null) {
+    if (removedSampleData ||
+        await InventoryStorage.instance.loadSnapshot() == null) {
       _queueSave();
     }
   }
@@ -1050,7 +991,10 @@ class InventoryData extends ChangeNotifier {
   // RESTORE INVENTORY SNAPSHOT
   // ==========================================================
 
-  void _restoreSnapshot(Map<String, dynamic> data) {
+  bool _restoreSnapshot(
+    Map<String, dynamic> data, {
+    required Set<String>? purchaseBranchIds,
+  }) {
     String stringValue(dynamic value, [String fallback = '']) =>
         value == null ? fallback : value.toString();
 
@@ -1076,10 +1020,147 @@ class InventoryData extends ChangeNotifier {
     List<dynamic> listValue(dynamic value) =>
         value is List ? value : <dynamic>[];
 
+    bool isDefaultSampleProduct(Map<String, dynamic> product) {
+      final id = stringValue(product['id']);
+      final name = stringValue(product['name']);
+      final sku = stringValue(product['sku']);
+
+      return (id == '1' && name == 'Wireless Mouse' && sku == 'PR-0001') ||
+          (id == '2' && name == 'USB Keyboard' && sku == 'PR-0002') ||
+          (id == '3' && name == 'HDMI Cable' && sku == 'PR-0003') ||
+          (id == '4' && name == 'Bluetooth Speaker' && sku == 'PR-0004');
+    }
+
+    bool isDefaultSampleCategory(Map<String, dynamic> category) {
+      final id = stringValue(category['id']);
+      final name = stringValue(category['name']);
+      final code = stringValue(category['code']);
+      final description = stringValue(category['description']);
+
+      return (id == 'CAT-ID-001' &&
+              name == 'Electronics' &&
+              code == 'CAT-0001' &&
+              description == 'Electronic devices and equipment' &&
+              boolValue(category['active'])) ||
+          (id == 'CAT-ID-002' &&
+              name == 'Accessories' &&
+              code == 'CAT-0002' &&
+              description == 'Computer and mobile accessories' &&
+              boolValue(category['active'])) ||
+          (id == 'CAT-ID-003' &&
+              name == 'Furniture' &&
+              code == 'CAT-0003' &&
+              description == 'Office and home furniture' &&
+              boolValue(category['active'])) ||
+          (id == 'CAT-ID-004' &&
+              name == 'Other' &&
+              code == 'CAT-0004' &&
+              description == 'Miscellaneous products' &&
+              boolValue(category['active']));
+    }
+
+    bool isDefaultSampleBranch(Map<String, dynamic> branch) {
+      final id = stringValue(branch['id']);
+      final name = stringValue(branch['name']);
+      final code = stringValue(branch['code']);
+      final city = stringValue(branch['city']);
+      final address = stringValue(branch['address']);
+      final phone = stringValue(branch['phone']);
+      final email = stringValue(branch['email']);
+      final manager = stringValue(branch['manager']);
+
+      return (id == '1' &&
+              name == 'Main Branch' &&
+              code == 'BR-0001' &&
+              city == 'Kathmandu' &&
+              address == 'New Road, Kathmandu' &&
+              phone == '9800000001' &&
+              email == 'kathmandu@example.com' &&
+              manager == 'Branch Manager' &&
+              boolValue(branch['active'])) ||
+          (id == '2' &&
+              name == 'Pokhara Branch' &&
+              code == 'BR-0002' &&
+              city == 'Pokhara' &&
+              address == 'Lakeside, Pokhara' &&
+              phone == '9800000002' &&
+              email == 'pokhara@example.com' &&
+              manager == 'Branch Manager' &&
+              boolValue(branch['active'])) ||
+          (id == '3' &&
+              name == 'Lalitpur Branch' &&
+              code == 'BR-0003' &&
+              city == 'Lalitpur' &&
+              address == 'Jawalakhel, Lalitpur' &&
+              phone == '9800000003' &&
+              email == 'lalitpur@example.com' &&
+              manager == 'Branch Manager' &&
+              !boolValue(branch['active']));
+    }
+
+    final savedProducts = listValue(data['products']);
+    final retainedProductData = savedProducts
+        .map(mapValue)
+        .where((product) => !isDefaultSampleProduct(product))
+        .toList();
+    final removedDefaultProducts =
+        retainedProductData.length != savedProducts.length;
+
+    final usedCategoryNames = retainedProductData
+        .map((product) => stringValue(product['category']).trim().toLowerCase())
+        .where((name) => name.isNotEmpty)
+        .toSet();
+    final savedCategories = listValue(data['categories']);
+    final categoriesToKeep = savedCategories.where((value) {
+      final category = mapValue(value);
+      final isDefault = isDefaultSampleCategory(category);
+      final name = stringValue(category['name']).trim().toLowerCase();
+      return !isDefault || usedCategoryNames.contains(name);
+    }).toList();
+    final removedDefaultCategories =
+        categoriesToKeep.length != savedCategories.length;
+
+    final usedBranchIds = <String>{};
+    for (final product in retainedProductData) {
+      final branchQuantities = mapValue(product['branchQuantities']);
+      usedBranchIds.addAll(
+        branchQuantities.keys.map((id) => id.toString()),
+      );
+      if (branchQuantities.isEmpty && intValue(product['quantity']) > 0) {
+        // Older records kept a total quantity and implied the original branch.
+        usedBranchIds.add('1');
+      }
+    }
+    for (final value in listValue(data['movements'])) {
+      final branchId = stringValue(mapValue(value)['branchId'], '1');
+      if (branchId.isNotEmpty) usedBranchIds.add(branchId);
+    }
+    for (final key in ['sales', 'salesReturns']) {
+      for (final value in listValue(data[key])) {
+        final branchId = stringValue(mapValue(value)['branchId']);
+        if (branchId.isNotEmpty) usedBranchIds.add(branchId);
+      }
+    }
+    if (purchaseBranchIds != null) {
+      usedBranchIds.addAll(purchaseBranchIds);
+    }
+
+    final savedBranches = listValue(data['branches']);
+    final branchesToKeep = savedBranches.where((value) {
+      final branch = mapValue(value);
+      final id = stringValue(branch['id']);
+      final isDefault = isDefaultSampleBranch(branch);
+      final branchIsReferenced =
+          purchaseBranchIds == null || usedBranchIds.contains(id);
+      return !isDefault || branchIsReferenced;
+    }).toList();
+    final removedDefaultBranches =
+        branchesToKeep.length != savedBranches.length;
+
     _categories
       ..clear()
       ..addAll(
-        listValue(data['categories']).map((value) {
+        categoriesToKeep.map((value) {
           final e = mapValue(value);
           return InventoryCategory(
             id: stringValue(e['id']),
@@ -1094,8 +1175,7 @@ class InventoryData extends ChangeNotifier {
     _products
       ..clear()
       ..addAll(
-        listValue(data['products']).map((value) {
-          final e = mapValue(value);
+        retainedProductData.map((e) {
           final branchData = mapValue(e['branchQuantities']);
           return InventoryProduct(
             id: stringValue(e['id']),
@@ -1139,7 +1219,7 @@ class InventoryData extends ChangeNotifier {
     _branches
       ..clear()
       ..addAll(
-        listValue(data['branches']).map((value) {
+        branchesToKeep.map((value) {
           final e = mapValue(value);
           return InventoryBranch(
             id: stringValue(e['id']),
@@ -1238,6 +1318,12 @@ class InventoryData extends ChangeNotifier {
           );
         }),
       );
+
+    // Only migrate the app's original example records; edited or referenced
+    // business records are kept. The caller saves the cleaned snapshot.
+    return removedDefaultProducts ||
+        removedDefaultCategories ||
+        removedDefaultBranches;
   }
 }
 
