@@ -1,56 +1,6 @@
 part of 'inventory_data.dart';
 
 extension InventoryCategories on InventoryData {
-  InventoryCategory _categoryFromApiResponse(dynamic response) {
-    if (response is! Map) {
-      throw const FormatException(
-        'The server returned an invalid category record.',
-      );
-    }
-
-    final item = Map<String, dynamic>.from(response);
-    final id = item['id']?.toString() ?? '';
-    final name = item['name']?.toString() ?? '';
-
-    if (id.isEmpty || name.isEmpty) {
-      throw const FormatException(
-        'The server returned a category without an ID or name.',
-      );
-    }
-
-    return InventoryCategory(
-      id: id,
-      name: name,
-      code: item['code']?.toString() ?? '',
-      description: item['description']?.toString() ?? '',
-      active: item['is_active'] is bool
-          ? item['is_active'] as bool
-          : true,
-    );
-  }
-
-  Future<void> syncCategoriesFromBackend() async {
-    final response = await inventoryApi.getJson('/categories/');
-
-    if (response is! List) {
-      throw const FormatException(
-        'The server returned an invalid category list.',
-      );
-    }
-
-    final remoteCategories = <InventoryCategory>[];
-
-    for (final value in response) {
-      remoteCategories.add(_categoryFromApiResponse(value));
-    }
-
-    _categories
-      ..clear()
-      ..addAll(remoteCategories);
-
-    notifyListeners();
-  }
-
   Future<void> addCategory({
     required String name,
     required String code,
@@ -70,16 +20,15 @@ extension InventoryCategories on InventoryData {
       throw Exception('Category name already exists.');
     }
 
-    final response = await inventoryApi.postJson(
-      '/categories/',
-      {
-        'name': cleanName,
-        'description':
-            cleanDescription.isEmpty ? null : cleanDescription,
-      },
+    _categories.add(
+      InventoryCategory(
+        id: _newLocalId('category', _categories.map((item) => item.id)),
+        name: cleanName,
+        code: cleanCode,
+        description: cleanDescription,
+        active: true,
+      ),
     );
-
-    _categories.add(_categoryFromApiResponse(response));
     notifyListeners();
   }
 
@@ -111,16 +60,14 @@ extension InventoryCategories on InventoryData {
       throw Exception('Category name already exists.');
     }
 
-    final response = await inventoryApi.patchJson(
-      '/categories/$categoryId',
-      {
-        'name': cleanName,
-        'description':
-            cleanDescription.isEmpty ? null : cleanDescription,
-      },
+    final existingCategory = _categories[index];
+    _categories[index] = InventoryCategory(
+      id: existingCategory.id,
+      name: cleanName,
+      code: existingCategory.code,
+      description: cleanDescription,
+      active: existingCategory.active,
     );
-
-    _categories[index] = _categoryFromApiResponse(response);
     notifyListeners();
   }
 
@@ -134,9 +81,7 @@ extension InventoryCategories on InventoryData {
 
     return _products
         .where(
-          (item) =>
-              item.category.toLowerCase() ==
-              category.name.toLowerCase(),
+          (item) => item.category.toLowerCase() == category.name.toLowerCase(),
         )
         .length;
   }
@@ -149,9 +94,7 @@ extension InventoryCategories on InventoryData {
     }
 
     if (_products.any(
-      (item) =>
-          item.category.toLowerCase() ==
-          category.name.toLowerCase(),
+      (item) => item.category.toLowerCase() == category.name.toLowerCase(),
     )) {
       throw Exception('Cannot deactivate a category containing products.');
     }
@@ -181,12 +124,7 @@ extension InventoryCategories on InventoryData {
       throw Exception('Category not found.');
     }
 
-    final response = await inventoryApi.patchJson(
-      '/categories/$categoryId',
-      {'is_active': active},
-    );
-
-    _categories[index] = _categoryFromApiResponse(response);
+    _categories[index].active = active;
     notifyListeners();
   }
 }

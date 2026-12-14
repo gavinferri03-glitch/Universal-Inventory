@@ -167,10 +167,12 @@ class HelpScreen extends StatelessWidget {
             title: 'Is my data permanently saved?',
             subtitle: 'Important information about data storage.',
             details:
-                'The current prototype stores data temporarily in '
-                'the app memory. Data may reset when the app restarts '
-                'or is reinstalled. A permanent database and backup '
-                'system still need to be implemented.',
+                'Inventory records are saved in a local database on '
+                'this device and remain after the app is closed or '
+                'restarted. The app does not synchronize data online. '
+                'Uninstalling the app or clearing its storage can '
+                'erase saved records, so keep separate copies of '
+                'important business information.',
           ),
 
           const SizedBox(height: 25),

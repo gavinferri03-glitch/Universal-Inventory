@@ -1,60 +1,6 @@
 part of 'inventory_data.dart';
 
 extension InventoryBranches on InventoryData {
-  InventoryBranch _branchFromApiResponse(dynamic response) {
-    if (response is! Map) {
-      throw const FormatException(
-        'The server returned an invalid branch record.',
-      );
-    }
-
-    final item = Map<String, dynamic>.from(response);
-    final id = item['id']?.toString() ?? '';
-    final name = item['name']?.toString() ?? '';
-
-    if (id.isEmpty || name.isEmpty) {
-      throw const FormatException(
-        'The server returned a branch without an ID or name.',
-      );
-    }
-
-    return InventoryBranch(
-      id: id,
-      name: name,
-      code: item['code']?.toString() ?? '',
-      city: item['city']?.toString() ?? '',
-      address: item['address']?.toString() ?? '',
-      phone: item['phone']?.toString() ?? '',
-      email: item['email']?.toString() ?? '',
-      manager: item['manager_name']?.toString() ?? '',
-      active: item['is_active'] is bool
-          ? item['is_active'] as bool
-          : true,
-    );
-  }
-
-  Future<void> syncBranchesFromBackend() async {
-    final response = await inventoryApi.getJson('/branches/');
-
-    if (response is! List) {
-      throw const FormatException(
-        'The server returned an invalid branch list.',
-      );
-    }
-
-    final remoteBranches = <InventoryBranch>[];
-
-    for (final value in response) {
-      remoteBranches.add(_branchFromApiResponse(value));
-    }
-
-    _branches
-      ..clear()
-      ..addAll(remoteBranches);
-
-    notifyListeners();
-  }
-
   int get activeBranchCount {
     return _branches.where((branch) => branch.active).length;
   }
@@ -82,20 +28,19 @@ extension InventoryBranches on InventoryData {
       throw Exception('A branch with this code already exists.');
     }
 
-    final response = await inventoryApi.postJson(
-      '/branches/',
-      {
-        'name': cleanName,
-        'city': cleanCity,
-        'address': address.trim().isEmpty ? null : address.trim(),
-        'phone': phone.trim().isEmpty ? null : phone.trim(),
-        'email': email.trim().isEmpty ? null : email.trim(),
-        'manager_name': manager.trim().isEmpty ? null : manager.trim(),
-        'is_main': _branches.isEmpty,
-      },
+    _branches.add(
+      InventoryBranch(
+        id: _newLocalId('branch', _branches.map((branch) => branch.id)),
+        name: cleanName,
+        code: cleanCode,
+        city: cleanCity,
+        address: address.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        manager: manager.trim(),
+        active: true,
+      ),
     );
-
-    _branches.add(_branchFromApiResponse(response));
     notifyListeners();
   }
 
@@ -131,19 +76,18 @@ extension InventoryBranches on InventoryData {
       throw Exception('A branch with this code already exists.');
     }
 
-    final response = await inventoryApi.patchJson(
-      '/branches/$id',
-      {
-        'name': cleanName,
-        'city': cleanCity,
-        'address': address.trim().isEmpty ? null : address.trim(),
-        'phone': phone.trim().isEmpty ? null : phone.trim(),
-        'email': email.trim().isEmpty ? null : email.trim(),
-        'manager_name': manager.trim().isEmpty ? null : manager.trim(),
-      },
+    final existingBranch = _branches[index];
+    _branches[index] = InventoryBranch(
+      id: existingBranch.id,
+      name: cleanName,
+      code: cleanCode,
+      city: cleanCity,
+      address: address.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
+      manager: manager.trim(),
+      active: existingBranch.active,
     );
-
-    _branches[index] = _branchFromApiResponse(response);
     notifyListeners();
   }
 
@@ -193,13 +137,7 @@ extension InventoryBranches on InventoryData {
       throw Exception('Branch not found.');
     }
 
-    final response = await inventoryApi.patchJson(
-      '/branches/$branchId',
-      {'is_active': active},
-    );
-
-    _branches[index] = _branchFromApiResponse(response);
+    _branches[index].active = active;
     notifyListeners();
   }
 }
-

@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'inventory_models.dart';
-import 'inventory_api.dart';
 import 'inventory_suppliers.dart';
 
 export 'inventory_models.dart';
@@ -19,6 +18,19 @@ part 'inventory_stock.dart';
 part 'inventory_sales.dart';
 part 'inventory_returns.dart';
 part 'inventory_helpers.dart';
+
+String _newLocalId(String prefix, Iterable<String> existingIds) {
+  final timestamp = DateTime.now().microsecondsSinceEpoch;
+  var candidate = '$prefix-$timestamp';
+  var suffix = 1;
+
+  while (existingIds.contains(candidate)) {
+    candidate = '$prefix-$timestamp-$suffix';
+    suffix++;
+  }
+
+  return candidate;
+}
 
 // ============================================================
 // INVENTORY DATA
@@ -186,8 +198,10 @@ class InventoryData extends ChangeNotifier {
       CodeGenerator.nextStockMovement(_movements.map((e) => e.referenceCode));
 
   String generateTransferCode() => CodeGenerator.nextTransfer(
-    _movements.where((e) => e.transferCode != null).map((e) => e.transferCode!),
-  );
+        _movements
+            .where((e) => e.transferCode != null)
+            .map((e) => e.transferCode!),
+      );
 
   String generateInvoiceCode() =>
       CodeGenerator.nextInvoice(_sales.map((e) => e.invoiceNumber));
@@ -228,14 +242,14 @@ class InventoryData extends ChangeNotifier {
       _products.fold(0, (sum, product) => sum + product.quantity);
 
   double get totalStockValue => _products.fold(
-    0.0,
-    (sum, product) => sum + product.quantity * product.costPrice,
-  );
+        0.0,
+        (sum, product) => sum + product.quantity * product.costPrice,
+      );
 
   double get totalSellingValue => _products.fold(
-    0.0,
-    (sum, product) => sum + product.quantity * product.sellingPrice,
-  );
+        0.0,
+        (sum, product) => sum + product.quantity * product.sellingPrice,
+      );
 
   int get lowStockCount => _products
       .where((product) => product.quantity <= product.minimumStock)
@@ -884,9 +898,9 @@ class InventoryData extends ChangeNotifier {
     _saveQueue = _saveQueue
         .then((_) => InventoryStorage.instance.saveSnapshot(snapshot))
         .catchError((Object error, StackTrace stackTrace) {
-          debugPrint('Inventory saving failed: $error');
-          debugPrintStack(stackTrace: stackTrace);
-        });
+      debugPrint('Inventory saving failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    });
   }
 
   Future<void> waitForPendingSaves() async {

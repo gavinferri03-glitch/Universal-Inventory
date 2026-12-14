@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +5,7 @@ import 'app_settings.dart';
 import 'inventory_data.dart';
 import 'business_profile_screen.dart';
 import 'l10n/app_localizations.dart';
+import 'terms_conditions_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -47,7 +47,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 22),
 
-          _profileCard(context, l10n),
+          _profileCard(),
           const SizedBox(height: 28),
 
           _sectionTitle(l10n.generalSettings),
@@ -71,9 +71,9 @@ class SettingsScreen extends ConsumerWidget {
           _tile(
             icon: Icons.language_outlined,
             title: l10n.language,
-            subtitle: AppSettings.supportedLanguages[
-                    appSettings.languageCode] ??
-                'English',
+            subtitle:
+                AppSettings.supportedLanguages[appSettings.languageCode] ??
+                    'English',
             onTap: () => _selectLanguage(context, ref),
           ),
 
@@ -115,25 +115,20 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 iconColor: blue,
                 collapsedIconColor: muted,
-                childrenPadding:
-                    const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 children: [
                   _notificationSwitch(
                     title: l10n.enableAllNotifications,
                     subtitle: l10n.notificationSettings,
                     value: notifications.allNotifications,
-                    onChanged: (v) =>
-                        notifications.updateSettings(all: v),
+                    onChanged: (v) => notifications.updateSettings(all: v),
                   ),
-
                   _notificationSwitch(
                     title: l10n.lowStockAlerts,
                     subtitle: l10n.lowStock,
                     value: notifications.lowStockAlerts,
-                    onChanged: (v) =>
-                        notifications.updateSettings(lowStock: v),
+                    onChanged: (v) => notifications.updateSettings(lowStock: v),
                   ),
-
                   _notificationSwitch(
                     title: l10n.outOfStockAlerts,
                     subtitle: l10n.outOfStock,
@@ -141,49 +136,38 @@ class SettingsScreen extends ConsumerWidget {
                     onChanged: (v) =>
                         notifications.updateSettings(outOfStock: v),
                   ),
-
                   _notificationSwitch(
                     title: l10n.stockAdjustmentAlerts,
                     subtitle: l10n.stockAdjustmentAlerts,
                     value: notifications.stockAdjustmentAlerts,
-                    onChanged: (v) =>
-                        notifications.updateSettings(
+                    onChanged: (v) => notifications.updateSettings(
                       stockAdjustment: v,
                     ),
                   ),
-
                   _notificationSwitch(
                     title: l10n.stockInAlerts,
                     subtitle: l10n.stockIn,
                     value: notifications.stockInAlerts,
-                    onChanged: (v) =>
-                        notifications.updateSettings(stockIn: v),
+                    onChanged: (v) => notifications.updateSettings(stockIn: v),
                   ),
-
                   _notificationSwitch(
                     title: l10n.stockOutAlerts,
                     subtitle: l10n.stockOut,
                     value: notifications.stockOutAlerts,
-                    onChanged: (v) =>
-                        notifications.updateSettings(stockOut: v),
+                    onChanged: (v) => notifications.updateSettings(stockOut: v),
                   ),
-
                   _notificationSwitch(
                     title: l10n.transferAlerts,
                     subtitle: l10n.transferAlerts,
                     value: notifications.transferAlerts,
-                    onChanged: (v) =>
-                        notifications.updateSettings(transfer: v),
+                    onChanged: (v) => notifications.updateSettings(transfer: v),
                   ),
-
                   _notificationSwitch(
                     title: l10n.newSaleAlerts,
                     subtitle: l10n.sales,
                     value: notifications.newSaleAlerts,
-                    onChanged: (v) =>
-                        notifications.updateSettings(newSale: v),
+                    onChanged: (v) => notifications.updateSettings(newSale: v),
                   ),
-
                   _notificationSwitch(
                     title: l10n.paymentDueAlerts,
                     subtitle: l10n.payment,
@@ -191,17 +175,14 @@ class SettingsScreen extends ConsumerWidget {
                     onChanged: (v) =>
                         notifications.updateSettings(paymentDue: v),
                   ),
-
                   _notificationSwitch(
                     title: l10n.overduePaymentAlerts,
                     subtitle: l10n.payment,
                     value: notifications.overduePaymentAlerts,
-                    onChanged: (v) =>
-                        notifications.updateSettings(
+                    onChanged: (v) => notifications.updateSettings(
                       overduePayment: v,
                     ),
                   ),
-
                   _notificationSwitch(
                     title: l10n.salesReturnAlerts,
                     subtitle: l10n.salesReturnAlerts,
@@ -209,15 +190,12 @@ class SettingsScreen extends ConsumerWidget {
                     onChanged: (v) =>
                         notifications.updateSettings(salesReturn: v),
                   ),
-
                   _notificationSwitch(
                     title: l10n.supplierAlerts,
                     subtitle: l10n.suppliers,
                     value: notifications.supplierAlerts,
-                    onChanged: (v) =>
-                        notifications.updateSettings(supplier: v),
+                    onChanged: (v) => notifications.updateSettings(supplier: v),
                   ),
-
                   _notificationSwitch(
                     title: l10n.userActivityAlerts,
                     subtitle: l10n.users,
@@ -225,59 +203,14 @@ class SettingsScreen extends ConsumerWidget {
                     onChanged: (v) =>
                         notifications.updateSettings(userActivity: v),
                   ),
-
                   _notificationSwitch(
                     title: l10n.backupAlerts,
                     subtitle: l10n.dataAndBackup,
                     value: notifications.backupAlerts,
-                    onChanged: (v) =>
-                        notifications.updateSettings(backup: v),
-                  ),
-
-                  _notificationSwitch(
-                    title: l10n.syncAlerts,
-                    subtitle: l10n.syncAlerts,
-                    value: notifications.syncAlerts,
-                    onChanged: (v) =>
-                        notifications.updateSettings(sync: v),
+                    onChanged: (v) => notifications.updateSettings(backup: v),
                   ),
                 ],
               ),
-            ),
-          ),
-
-          const SizedBox(height: 25),
-
-          // Security
-          _sectionTitle(l10n.security),
-
-          _tile(
-            icon: Icons.lock_outline,
-            title: 'Change Password',
-            subtitle: l10n.security,
-            onTap: () => _message(
-              context,
-              'Password changes require account authentication.',
-            ),
-          ),
-
-          _tile(
-            icon: Icons.fingerprint,
-            title: 'Biometric Login',
-            subtitle: 'Fingerprint or device authentication',
-            onTap: () => _message(
-              context,
-              'Biometric login requires authentication integration.',
-            ),
-          ),
-
-          _tile(
-            icon: Icons.devices_outlined,
-            title: 'Active Sessions',
-            subtitle: 'Manage connected devices',
-            onTap: () => _message(
-              context,
-              'Active sessions require account authentication.',
             ),
           ),
 
@@ -287,31 +220,10 @@ class SettingsScreen extends ConsumerWidget {
           _sectionTitle(l10n.dataAndBackup),
 
           _tile(
-            icon: Icons.backup_outlined,
-            title: l10n.dataAndBackup,
-            subtitle: l10n.backupAlerts,
-            onTap: () => _message(
-              context,
-              'Backup and restore will be connected after '
-              'persistent storage is implemented.',
-            ),
-          ),
-
-          _tile(
             icon: Icons.storage_outlined,
             title: 'Storage & Data',
             subtitle: l10n.dataAndBackup,
             onTap: () => _showStorageInfo(context, l10n),
-          ),
-
-          _tile(
-            icon: Icons.sync_outlined,
-            title: l10n.syncAlerts,
-            subtitle: l10n.dataAndBackup,
-            onTap: () => _message(
-              context,
-              'Cloud synchronization requires a backend server.',
-            ),
           ),
 
           const SizedBox(height: 25),
@@ -330,36 +242,10 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.description_outlined,
             title: l10n.termsAndConditions,
             subtitle: l10n.privacyPolicy,
-            onTap: () => _message(
+            onTap: () => Navigator.push(
               context,
-              'Terms and Privacy information will be added '
-              'before release.',
-            ),
-          ),
-
-          const SizedBox(height: 25),
-
-          // Logout
-          OutlinedButton.icon(
-            onPressed: () => _confirmLogout(context, l10n),
-            icon: const Icon(
-              Icons.logout,
-              color: Color(0xFFFF6B6B),
-            ),
-            label: Text(
-              l10n.logout,
-              style: const TextStyle(
-                color: Color(0xFFFF6B6B),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              side: const BorderSide(
-                color: Color(0xFF743B46),
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+              MaterialPageRoute(
+                builder: (_) => const TermsConditionsScreen(),
               ),
             ),
           ),
@@ -395,10 +281,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   // Profile Card
-  Widget _profileCard(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
+  Widget _profileCard() {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -418,7 +301,7 @@ class SettingsScreen extends ConsumerWidget {
               borderRadius: BorderRadius.circular(18),
             ),
             child: const Icon(
-              Icons.person_outline,
+              Icons.phone_android,
               color: blue,
               size: 32,
             ),
@@ -429,7 +312,7 @@ class SettingsScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  l10n.administrator,
+                  'Local workspace',
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
@@ -437,32 +320,13 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 5),
                 const Text(
-                  'admin@example.com',
+                  'Saved on this device',
                   style: TextStyle(
                     color: muted,
                     fontSize: 12,
                   ),
                 ),
-                const SizedBox(height: 7),
-                Text(
-                  l10n.administrator,
-                  style: const TextStyle(
-                    color: green,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
               ],
-            ),
-          ),
-          IconButton(
-            onPressed: () => _message(
-              context,
-              'Profile editing requires account integration.',
-            ),
-            icon: const Icon(
-              Icons.edit_outlined,
-              color: blue,
             ),
           ),
         ],
@@ -641,9 +505,11 @@ class SettingsScreen extends ConsumerWidget {
     _dialog(
       context,
       l10n.dataAndBackup,
-      'Your current inventory data is held in application memory. '
-      'It may reset when the app is restarted. Persistent database '
-      'storage will be added before backup and restore are enabled.',
+      'Inventory records and settings are saved on this device. '
+      'The app does not use an online account or synchronize data '
+      'with other devices. Clearing app storage or uninstalling the '
+      'app can erase your saved data, so keep separate copies of '
+      'important business records.',
     );
   }
 
@@ -674,43 +540,6 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  // Logout Confirmation
-  void _confirmLogout(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text('${l10n.logout}?'),
-          content: Text(l10n.confirm),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.cancel),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _message(
-                  context,
-                  'Logout requires account authentication.',
-                );
-              },
-              child: Text(
-                l10n.logout,
-                style: const TextStyle(
-                  color: Color(0xFFFF6B6B),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   // Reusable Dialog
   void _dialog(
     BuildContext context,
@@ -730,18 +559,6 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  // Message
-  void _message(
-    BuildContext context,
-    String message,
-  ) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
       ),
     );
   }

@@ -4,9 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'inventory_api.dart';
-
-
 class InventorySupplier {
   final String id;
   final String code;
@@ -68,15 +65,12 @@ class InventorySupplier {
   }
 }
 
-
 class InventorySupplierData extends ChangeNotifier {
   InventorySupplierData._();
 
-  static final InventorySupplierData instance =
-      InventorySupplierData._();
+  static final InventorySupplierData instance = InventorySupplierData._();
 
-  static const String _storageKey =
-      'universal_inventory_suppliers_v1';
+  static const String _storageKey = 'universal_inventory_suppliers_v1';
   static const String _backupStorageKey =
       'universal_inventory_suppliers_before_backend_v1';
   static const String _backupCompletedKey =
@@ -87,8 +81,7 @@ class InventorySupplierData extends ChangeNotifier {
   bool _initialized = false;
   Future<void> _saveQueue = Future<void>.value();
 
-  List<InventorySupplier> get suppliers =>
-      List.unmodifiable(_suppliers);
+  List<InventorySupplier> get suppliers => List.unmodifiable(_suppliers);
 
   List<InventorySupplier> get activeSuppliers =>
       List.unmodifiable(_suppliers.where((supplier) => supplier.active));
@@ -115,10 +108,10 @@ class InventorySupplierData extends ChangeNotifier {
           ..clear()
           ..addAll(
             decoded.whereType<Map>().map(
-              (item) => InventorySupplier.fromMap(
-                Map<String, dynamic>.from(item),
-              ),
-            ),
+                  (item) => InventorySupplier.fromMap(
+                    Map<String, dynamic>.from(item),
+                  ),
+                ),
           );
       }
     }
@@ -167,97 +160,6 @@ class InventorySupplierData extends ChangeNotifier {
           ),
         )
         .toList();
-  }
-
-  InventorySupplier _supplierFromApiResponse(
-    dynamic response, {
-    required String fallbackPaymentTerms,
-  }) {
-    if (response is! Map) {
-      throw const FormatException(
-        'The server returned an invalid supplier record.',
-      );
-    }
-
-    final item = Map<String, dynamic>.from(response);
-    final id = item['id']?.toString() ?? '';
-    final name = item['name']?.toString() ?? '';
-
-    if (id.isEmpty || name.isEmpty) {
-      throw const FormatException(
-        'The server returned a supplier without an ID or name.',
-      );
-    }
-
-    return InventorySupplier(
-      id: id,
-      code: item['code']?.toString() ?? '',
-      name: name,
-      contactPerson: item['contact_person']?.toString() ?? '',
-      phone: item['phone']?.toString() ?? '',
-      email: item['email']?.toString() ?? '',
-      address: item['address']?.toString() ?? '',
-      panVat: item['tax_number']?.toString() ?? '',
-      paymentTerms:
-          item['payment_terms']?.toString() ?? fallbackPaymentTerms,
-      createdAt: DateTime.tryParse(
-            item['created_at']?.toString() ?? '',
-          ) ??
-          DateTime.now(),
-      active: item['is_active'] is bool
-          ? item['is_active'] as bool
-          : true,
-    );
-  }
-  Future<void> syncFromBackend() async {
-    await initialize();
-    await _backupLocalSuppliersOnce();
-
-    final response = await inventoryApi.getJson('/suppliers/');
-
-    if (response is! List) {
-      throw const FormatException(
-        'The server returned an invalid supplier list.',
-      );
-    }
-
-    final previousSuppliers = List<InventorySupplier>.from(_suppliers);
-    final remoteSuppliers = <InventorySupplier>[];
-
-    for (final value in response) {
-      if (value is! Map) {
-        throw const FormatException(
-          'The server returned an invalid supplier record.',
-        );
-      }
-
-      final item = Map<String, dynamic>.from(value);
-      final id = item['id']?.toString() ?? '';
-      final name = item['name']?.toString().toLowerCase() ?? '';
-
-      InventorySupplier? previous;
-      for (final supplier in previousSuppliers) {
-        if (supplier.id == id ||
-            supplier.name.trim().toLowerCase() == name) {
-          previous = supplier;
-          break;
-        }
-      }
-
-      remoteSuppliers.add(
-        _supplierFromApiResponse(
-          item,
-          fallbackPaymentTerms: previous?.paymentTerms ?? 'Cash',
-        ),
-      );
-    }
-
-    _suppliers
-      ..clear()
-      ..addAll(remoteSuppliers);
-
-    await _save();
-    notifyListeners();
   }
 
   Future<void> _save() {
@@ -311,8 +213,12 @@ class InventorySupplierData extends ChangeNotifier {
     String panVat = '',
     String paymentTerms = 'Cash',
   }) async {
+    await initialize();
+
     final cleanName = name.trim();
-    final cleanCode = code.trim();
+    final requestedCode = code.trim();
+    final cleanCode =
+        requestedCode.isEmpty ? generateSupplierCode() : requestedCode;
     final cleanPhone = phone.trim();
     final cleanEmail = email.trim();
 
@@ -322,33 +228,22 @@ class InventorySupplierData extends ChangeNotifier {
 
     if (cleanCode.isNotEmpty &&
         _suppliers.any(
-          (supplier) =>
-              supplier.code.toLowerCase() == cleanCode.toLowerCase(),
+          (supplier) => supplier.code.toLowerCase() == cleanCode.toLowerCase(),
         )) {
       throw Exception('This supplier code already exists.');
     }
 
-    final response = await inventoryApi.postJson(
-      '/suppliers/',
-      {
-        'name': cleanName,
-        'code': cleanCode.isEmpty ? null : cleanCode,
-        'contact_person': contactPerson.trim().isEmpty
-            ? null
-            : contactPerson.trim(),
-        'phone': cleanPhone,
-        'email': cleanEmail.isEmpty ? null : cleanEmail,
-        'address': address.trim().isEmpty ? null : address.trim(),
-        'tax_number': panVat.trim().isEmpty ? null : panVat.trim(),
-        'payment_terms': paymentTerms.trim().isEmpty
-            ? 'Cash'
-            : paymentTerms.trim(),
-      },
-    );
-
-    final supplier = _supplierFromApiResponse(
-      response,
-      fallbackPaymentTerms: paymentTerms,
+    final supplier = InventorySupplier(
+      id: 'supplier-${DateTime.now().microsecondsSinceEpoch}',
+      code: cleanCode,
+      name: cleanName,
+      contactPerson: contactPerson.trim(),
+      phone: cleanPhone,
+      email: cleanEmail,
+      address: address.trim(),
+      panVat: panVat.trim(),
+      paymentTerms: paymentTerms.trim().isEmpty ? 'Cash' : paymentTerms.trim(),
+      createdAt: DateTime.now(),
     );
 
     _suppliers.add(supplier);
@@ -369,6 +264,8 @@ class InventorySupplierData extends ChangeNotifier {
     String panVat = '',
     String paymentTerms = 'Cash',
   }) async {
+    await initialize();
+
     final index = _suppliers.indexWhere(
       (supplier) => supplier.id == supplierId,
     );
@@ -398,27 +295,19 @@ class InventorySupplierData extends ChangeNotifier {
       throw Exception('This supplier code already exists.');
     }
 
-    final response = await inventoryApi.patchJson(
-      '/suppliers/$supplierId',
-      {
-        'name': cleanName,
-        'code': cleanCode,
-        'contact_person': contactPerson.trim().isEmpty
-            ? null
-            : contactPerson.trim(),
-        'phone': cleanPhone,
-        'email': cleanEmail.isEmpty ? null : cleanEmail,
-        'address': address.trim().isEmpty ? null : address.trim(),
-        'tax_number': panVat.trim().isEmpty ? null : panVat.trim(),
-        'payment_terms': paymentTerms.trim().isEmpty
-            ? 'Cash'
-            : paymentTerms.trim(),
-      },
-    );
-
-    _suppliers[index] = _supplierFromApiResponse(
-      response,
-      fallbackPaymentTerms: paymentTerms,
+    final oldSupplier = _suppliers[index];
+    _suppliers[index] = InventorySupplier(
+      id: oldSupplier.id,
+      code: cleanCode,
+      name: cleanName,
+      contactPerson: contactPerson.trim(),
+      phone: cleanPhone,
+      email: cleanEmail,
+      address: address.trim(),
+      panVat: panVat.trim(),
+      paymentTerms: paymentTerms.trim().isEmpty ? 'Cash' : paymentTerms.trim(),
+      createdAt: oldSupplier.createdAt,
+      active: oldSupplier.active,
     );
 
     await _save();
@@ -429,6 +318,8 @@ class InventorySupplierData extends ChangeNotifier {
     String supplierId,
     bool active,
   ) async {
+    await initialize();
+
     final index = _suppliers.indexWhere(
       (supplier) => supplier.id == supplierId,
     );
@@ -437,16 +328,7 @@ class InventorySupplierData extends ChangeNotifier {
       throw Exception('Supplier not found.');
     }
 
-    final response = await inventoryApi.patchJson(
-      '/suppliers/$supplierId',
-      {'is_active': active},
-    );
-
-    _suppliers[index] = _supplierFromApiResponse(
-      response,
-      fallbackPaymentTerms: _suppliers[index].paymentTerms,
-    );
-
+    _suppliers[index].active = active;
     await _save();
     notifyListeners();
   }
@@ -466,12 +348,10 @@ class InventorySupplierData extends ChangeNotifier {
   }
 }
 
-
 final inventorySupplierProvider =
     ChangeNotifierProvider<InventorySupplierData>((ref) {
   return InventorySupplierData.instance;
 });
-
 
 final supplierInitializationProvider = FutureProvider<void>((ref) async {
   await ref.read(inventorySupplierProvider).initialize();

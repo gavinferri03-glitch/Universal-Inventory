@@ -1,6 +1,8 @@
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'inventory_data.dart';
 import 'list_tools.dart';
 
@@ -12,38 +14,16 @@ class UsersScreen extends ConsumerStatefulWidget {
 }
 
 class _UsersScreenState extends ConsumerState<UsersScreen> {
+  static const String _usersStorageKey = 'local_team_directory_v1';
+
   final Color blue = const Color(0xFF5798FF);
   final Color panel = const Color(0xFF121D2D);
   final Color muted = const Color(0xFF91A4BE);
 
   final TextEditingController searchController = TextEditingController();
 
-  final List<Map<String, dynamic>> users = [
-    {
-      'name': 'Administrator',
-      'email': 'admin@example.com',
-      'phone': '9800000001',
-      'role': 'Administrator',
-      'branch': 'All Branches',
-      'active': true,
-    },
-    {
-      'name': 'Ram Sharma',
-      'email': 'ram@example.com',
-      'phone': '9800000002',
-      'role': 'Manager',
-      'branch': 'Main Branch',
-      'active': true,
-    },
-    {
-      'name': 'Sita Thapa',
-      'email': 'sita@example.com',
-      'phone': '9800000003',
-      'role': 'Staff',
-      'branch': 'Pokhara Branch',
-      'active': true,
-    },
-  ];
+  final List<Map<String, dynamic>> users = [];
+  bool isLoadingUsers = true;
 
   final List<String> roles = [
     'Administrator',
@@ -57,6 +37,53 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
   String searchText = '';
   String selectedSort = 'name_az';
   String selectedFilter = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUsers();
+  }
+
+  Future<void> _loadUsers() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final savedUsers = preferences.getString(_usersStorageKey);
+
+      if (savedUsers != null && savedUsers.isNotEmpty) {
+        final decoded = jsonDecode(savedUsers);
+        if (decoded is List) {
+          users
+            ..clear()
+            ..addAll(
+              decoded
+                  .whereType<Map>()
+                  .map((item) => Map<String, dynamic>.from(item)),
+            );
+        }
+      }
+    } catch (error) {
+      debugPrint('Could not load the local team directory: $error');
+    }
+
+    if (mounted) {
+      setState(() => isLoadingUsers = false);
+    }
+  }
+
+  Future<void> _saveUsers() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(_usersStorageKey, jsonEncode(users));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save the local team directory.'),
+        ),
+      );
+      debugPrint('Could not save the local team directory: $error');
+    }
+  }
 
   final Map<String, String> sortOptions = {
     'name_az': 'Name: A–Z',
@@ -92,8 +119,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
             user['phone'],
             user['role'],
             user['branch'],
-          ].any((value) =>
-              value.toString().toLowerCase().contains(query));
+          ].any((value) => value.toString().toLowerCase().contains(query));
 
       final active = user['active'] == true;
       final role = user['role'].toString().toLowerCase();
@@ -170,12 +196,10 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
             .compareTo(a['branch'].toString().toLowerCase()));
         break;
       case 'newest':
-        result.sort((a, b) =>
-            users.indexOf(b).compareTo(users.indexOf(a)));
+        result.sort((a, b) => users.indexOf(b).compareTo(users.indexOf(a)));
         break;
       case 'oldest':
-        result.sort((a, b) =>
-            users.indexOf(a).compareTo(users.indexOf(b)));
+        result.sort((a, b) => users.indexOf(a).compareTo(users.indexOf(b)));
         break;
     }
 
@@ -221,12 +245,9 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
   }
 
   void showUserForm({Map<String, dynamic>? user}) {
-    final nameController =
-        TextEditingController(text: user?['name'] ?? '');
-    final emailController =
-        TextEditingController(text: user?['email'] ?? '');
-    final phoneController =
-        TextEditingController(text: user?['phone'] ?? '');
+    final nameController = TextEditingController(text: user?['name'] ?? '');
+    final emailController = TextEditingController(text: user?['email'] ?? '');
+    final phoneController = TextEditingController(text: user?['phone'] ?? '');
 
     final inventory = ref.read(inventoryProvider);
 
@@ -326,7 +347,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                     backgroundColor: blue,
                     foregroundColor: Colors.white,
                   ),
-                  onPressed: () {
+                  onPressed: () async {
                     final name = nameController.text.trim();
                     final email = emailController.text.trim();
 
@@ -357,7 +378,9 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                     if (duplicate) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('This email is already registered.'),
+                          content: Text(
+                            'This email is already in the local team directory.',
+                          ),
                         ),
                       );
                       return;
@@ -380,6 +403,8 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                         users[index] = data;
                       }
                     });
+
+                    await _saveUsers();
 
                     Navigator.pop(dialogContext);
 
@@ -456,10 +481,11 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                           backgroundColor: blue,
                           foregroundColor: Colors.white,
                         ),
-                        onPressed: () {
+                        onPressed: () async {
                           setState(() {
                             user['active'] = !user['active'];
                           });
+                          await _saveUsers();
                           Navigator.pop(sheetContext);
                         },
                         child: Text(
@@ -531,8 +557,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
   Widget build(BuildContext context) {
     ref.watch(inventoryProvider);
 
-    final activeCount =
-        users.where((user) => user['active'] == true).length;
+    final activeCount = users.where((user) => user['active'] == true).length;
 
     final visibleUsers = filteredUsers;
 
@@ -544,111 +569,133 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
         title: const Text('Users'),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showUserForm(),
+        onPressed: isLoadingUsers ? null : () => showUserForm(),
         backgroundColor: blue,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('Add User'),
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
+        child: isLoadingUsers
+            ? const Center(
+                child: CircularProgressIndicator(
+                  color: Color(0xFF5798FF),
+                ),
+              )
+            : Column(
                 children: [
-                  _summaryCard(
-                    'Total Users',
-                    users.length,
-                    Icons.people_outline,
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: blue.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: blue.withOpacity(0.25)),
+                    ),
+                    child: const Text(
+                      'This is a staff directory saved on this device. It does not '
+                      'create sign-in accounts or restrict access to the app.',
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
                   ),
-                  const SizedBox(width: 12),
-                  _summaryCard(
-                    'Active Users',
-                    activeCount,
-                    Icons.verified_user_outlined,
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        _summaryCard(
+                          'Total Users',
+                          users.length,
+                          Icons.people_outline,
+                        ),
+                        const SizedBox(width: 12),
+                        _summaryCard(
+                          'Active Users',
+                          activeCount,
+                          Icons.verified_user_outlined,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: InventoryListToolbar(
+                      searchController: searchController,
+                      searchHint:
+                          'Search name, email, phone, role or branch...',
+                      onSearchChanged: (value) {
+                        setState(() => searchText = value);
+                      },
+                      sortOptions: sortOptions,
+                      selectedSort: selectedSort,
+                      onSortChanged: (value) {
+                        setState(() => selectedSort = value);
+                      },
+                      filterOptions: filterOptions,
+                      selectedFilter: selectedFilter,
+                      onFilterChanged: (value) {
+                        setState(() => selectedFilter = value);
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: visibleUsers.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No users found.',
+                              style: TextStyle(color: muted),
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
+                            itemCount: visibleUsers.length,
+                            itemBuilder: (context, index) {
+                              final user = visibleUsers[index];
+                              final active = user['active'] == true;
+
+                              return Card(
+                                color: panel,
+                                margin: const EdgeInsets.only(bottom: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.all(14),
+                                  onTap: () => showUserDetails(user),
+                                  leading: CircleAvatar(
+                                    backgroundColor: blue.withOpacity(0.15),
+                                    child: Icon(Icons.person, color: blue),
+                                  ),
+                                  title: Text(
+                                    user['name'],
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  subtitle: Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Text(
+                                      '${user['role']} • ${user['branch']}\n${user['email']}',
+                                      style: TextStyle(color: muted),
+                                    ),
+                                  ),
+                                  isThreeLine: true,
+                                  trailing: Icon(
+                                    Icons.circle,
+                                    size: 11,
+                                    color: active
+                                        ? Colors.greenAccent
+                                        : Colors.redAccent,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                   ),
                 ],
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: InventoryListToolbar(
-                searchController: searchController,
-                searchHint: 'Search name, email, phone, role or branch...',
-                onSearchChanged: (value) {
-                  setState(() => searchText = value);
-                },
-                sortOptions: sortOptions,
-                selectedSort: selectedSort,
-                onSortChanged: (value) {
-                  setState(() => selectedSort = value);
-                },
-                filterOptions: filterOptions,
-                selectedFilter: selectedFilter,
-                onFilterChanged: (value) {
-                  setState(() => selectedFilter = value);
-                },
-              ),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: visibleUsers.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No users found.',
-                        style: TextStyle(color: muted),
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
-                      itemCount: visibleUsers.length,
-                      itemBuilder: (context, index) {
-                        final user = visibleUsers[index];
-                        final active = user['active'] == true;
-
-                        return Card(
-                          color: panel,
-                          margin: const EdgeInsets.only(bottom: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.all(14),
-                            onTap: () => showUserDetails(user),
-                            leading: CircleAvatar(
-                              backgroundColor: blue.withOpacity(0.15),
-                              child: Icon(Icons.person, color: blue),
-                            ),
-                            title: Text(
-                              user['name'],
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            subtitle: Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text(
-                                '${user['role']} • ${user['branch']}\n${user['email']}',
-                                style: TextStyle(color: muted),
-                              ),
-                            ),
-                            isThreeLine: true,
-                            trailing: Icon(
-                              Icons.circle,
-                              size: 11,
-                              color: active
-                                  ? Colors.greenAccent
-                                  : Colors.redAccent,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
       ),
     );
   }
