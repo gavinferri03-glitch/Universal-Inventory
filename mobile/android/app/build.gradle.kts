@@ -4,9 +4,6 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val admobAppId = System.getenv("ADMOB_APP_ID")
-    ?: "ca-app-pub-5302517497370029~3613329298"
-
 android {
     namespace = "com.example.universal_inventory"
     compileSdk = flutter.compileSdkVersion
