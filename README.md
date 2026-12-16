@@ -24,12 +24,14 @@ Foundation setup in progress.
 
 ## Google AdMob
 
-The Android app initializes Google Mobile Ads and displays an adaptive banner
-above the dashboard navigation. Debug builds use Google's test IDs. Release
-builds keep the banner hidden until your AdMob banner unit ID is provided.
-Set both IDs from your AdMob account to enable release ads:
+The Android app initializes Google Mobile Ads with the configured AdMob app ID
+and displays an adaptive banner above the dashboard navigation. Debug builds
+use Google's test banner unit ID. Release builds keep the banner hidden until
+your AdMob banner unit ID is provided:
 
 ```sh
-ADMOB_APP_ID="ca-app-pub-...~..." flutter build apk \
-  --dart-define=ADMOB_BANNER_AD_UNIT_ID=ca-app-pub-.../...
+flutter build apk --dart-define=ADMOB_BANNER_AD_UNIT_ID=ca-app-pub-.../...
 ```
+
+Set `ADMOB_APP_ID` in the build environment only when overriding the configured
+app ID for a different AdMob app.
