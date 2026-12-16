@@ -12,7 +12,6 @@ import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await MobileAds.instance.initialize();
   runApp(const ProviderScope(child: UniversalInventoryApp()));
 }
 
